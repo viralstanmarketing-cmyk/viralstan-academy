@@ -32,11 +32,15 @@ export function verifyAdminToken(token: string): AdminTokenPayload | null {
   }
 }
 
-export function setAdminCookie(res: Response, token: string): void {
+export function setAdminCookie(
+  res: Response,
+  token: string
+): void {
   res.cookie(ADMIN_COOKIE_NAME, token, {
     httpOnly: true,
     secure: env.isProd || env.cookieCrossSite,
     sameSite: env.cookieCrossSite ? "none" : "lax",
+    domain: process.env.COOKIE_DOMAIN || undefined,
     path: "/",
     maxAge: 1000 * 60 * 60 * 12,
   });
@@ -47,6 +51,7 @@ export function clearAdminCookie(res: Response): void {
     httpOnly: true,
     secure: env.isProd || env.cookieCrossSite,
     sameSite: env.cookieCrossSite ? "none" : "lax",
+    domain: process.env.COOKIE_DOMAIN || undefined,
     path: "/",
   });
 }
