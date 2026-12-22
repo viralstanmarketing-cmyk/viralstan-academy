@@ -70,7 +70,7 @@ export interface AdminOverviewResponse {
 }
 
 export function getPublicApiUrl(): string {
-  return (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(
+  return (process.env.NEXT_PUBLIC_API_URL ||  "https://api.viralstanacademy.com").replace(
     /\/+$/,
     "",
   );
