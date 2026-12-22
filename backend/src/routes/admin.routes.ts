@@ -1,0 +1,163 @@
+import { Router } from "express";
+import { z } from "zod";
+import {
+  getAdminOverviewData,
+  toggleCoursePublishedRecord,
+  updateEnquiryStatusRecord,
+  upsertCourseRecord,
+  upsertPostRecord,
+} from "../lib/repository";
+import {
+  courseMutationSchema,
+  enquiryStatusSchema,
+  postMutationSchema,
+} from "../lib/validation";
+import { requireAuth } from "../middleware/require-auth";
+
+export const adminRouter = Router();
+
+adminRouter.use(requireAuth);
+
+const toggleOnlySchema = z.object({
+  isPublished: z.boolean(),
+});
+
+adminRouter.get("/overview", async (_req, res) => {
+  const overview = await getAdminOverviewData();
+  res.json(overview);
+});
+
+adminRouter.get("/courses", async (_req, res) => {
+  const overview = await getAdminOverviewData();
+  res.json({ courses: overview.courses, categories: overview.categories });
+});
+
+adminRouter.post("/courses", async (req, res) => {
+  const parsed = courseMutationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: parsed.error.issues[0]?.message || "Invalid course fields.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    });
+    return;
+  }
+
+  try {
+    const course = await upsertCourseRecord(parsed.data);
+    res.status(201).json({ course });
+  } catch (err) {
+    console.error("Create course error:", err);
+    res.status(400).json({
+      error: "Failed to create course. Ensure the slug is unique.",
+    });
+  }
+});
+
+adminRouter.patch("/courses/:id", async (req, res) => {
+  const id = String(req.params.id);
+  const body = req.body;
+  if (!body || typeof body !== "object") {
+    res.status(400).json({ error: "Invalid request body" });
+    return;
+  }
+
+  try {
+    if (
+      "isPublished" in body &&
+      Object.keys(body).length === 1 &&
+      typeof (body as { isPublished: unknown }).isPublished === "boolean"
+    ) {
+      const parsedToggle = toggleOnlySchema.parse(body);
+      const updated = await toggleCoursePublishedRecord(id, parsedToggle.isPublished);
+      if (!updated) {
+        res.status(404).json({ error: "Course not found" });
+        return;
+      }
+      res.json({ course: updated });
+      return;
+    }
+
+    const parsed = courseMutationSchema.safeParse(body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: parsed.error.issues[0]?.message || "Invalid course fields.",
+        fieldErrors: parsed.error.flatten().fieldErrors,
+      });
+      return;
+    }
+
+    const updated = await upsertCourseRecord({ ...parsed.data, id });
+    res.json({ course: updated });
+  } catch (err) {
+    console.error("Update course error:", err);
+    res.status(400).json({ error: "Unable to update course." });
+  }
+});
+
+adminRouter.get("/enquiries", async (_req, res) => {
+  const overview = await getAdminOverviewData();
+  res.json({ enquiries: overview.enquiries });
+});
+
+adminRouter.patch("/enquiries/:id", async (req, res) => {
+  const id = String(req.params.id);
+  const parsed = enquiryStatusSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: parsed.error.issues[0]?.message || "Invalid enquiry status update.",
+    });
+    return;
+  }
+
+  const updated = await updateEnquiryStatusRecord(
+    id,
+    parsed.data.status,
+    parsed.data.notes ?? null,
+  );
+  if (!updated) {
+    res.status(404).json({ error: "Enquiry not found" });
+    return;
+  }
+  res.json({ enquiry: updated });
+});
+
+adminRouter.post("/posts", async (req, res) => {
+  const parsed = postMutationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: parsed.error.issues[0]?.message || "Invalid blog post fields.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    });
+    return;
+  }
+
+  try {
+    const post = await upsertPostRecord(parsed.data);
+    res.status(201).json({ post });
+  } catch (err) {
+    console.error("Create post error:", err);
+    res.status(400).json({
+      error: "Unable to create post. Ensure slug is unique.",
+    });
+  }
+});
+
+adminRouter.patch("/posts/:id", async (req, res) => {
+  const id = String(req.params.id);
+  const parsed = postMutationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: parsed.error.issues[0]?.message || "Invalid blog post fields.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    });
+    return;
+  }
+
+  try {
+    const post = await upsertPostRecord({ ...parsed.data, id });
+    res.json({ post });
+  } catch (err) {
+    console.error("Update post error:", err);
+    res.status(400).json({ error: "Unable to update post." });
+  }
+});

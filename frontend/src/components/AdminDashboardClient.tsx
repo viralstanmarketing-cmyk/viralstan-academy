@@ -1,0 +1,1194 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  BookOpen,
+  Database,
+  Edit3,
+  Eye,
+  EyeOff,
+  FileText,
+  LogOut,
+  MessageCircle,
+  PhoneCall,
+  Plus,
+  Search,
+  Users,
+  X,
+} from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
+import {
+  getPublicApiUrl,
+  type CategoryRecord,
+  type CourseRecord,
+  type EnquiryRecord,
+  type EnquiryStatusType,
+  type PostRecord,
+} from "@/lib/api-types";
+import { getWhatsAppUrl } from "@/lib/site-config";
+
+interface AdminDashboardClientProps {
+  adminName: string;
+  adminEmail: string;
+  databaseConnected: boolean;
+  initialCategories: CategoryRecord[];
+  initialCourses: CourseRecord[];
+  initialEnquiries: EnquiryRecord[];
+  initialPosts: PostRecord[];
+}
+
+type AdminTab = "enquiries" | "courses" | "posts";
+
+const STATUS_BADGE: Record<EnquiryStatusType, string> = {
+  NEW: "bg-sky-100 text-sky-800 border-sky-200",
+  CONTACTED: "bg-amber-100 text-amber-800 border-amber-200",
+  ENROLLED: "bg-emerald-100 text-emerald-800 border-emerald-200",
+};
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export function AdminDashboardClient({
+  adminName,
+  adminEmail,
+  databaseConnected,
+  initialCategories,
+  initialCourses,
+  initialEnquiries,
+  initialPosts,
+}: AdminDashboardClientProps) {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<AdminTab>("enquiries");
+  const [enquiries, setEnquiries] = useState<EnquiryRecord[]>(initialEnquiries);
+  const [courses, setCourses] = useState<CourseRecord[]>(initialCourses);
+  const [posts, setPosts] = useState<PostRecord[]>(initialPosts);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Enquiries filters & inline notes draft
+  const [enquiryFilter, setEnquiryFilter] = useState<"ALL" | EnquiryStatusType>("ALL");
+  const [enquiryQuery, setEnquiryQuery] = useState("");
+  const [notesDraft, setNotesDraft] = useState<Record<string, string>>({});
+  const [savingEnquiryId, setSavingEnquiryId] = useState<string | null>(null);
+
+  // Courses filters & editor modal
+  const [courseQuery, setCourseQuery] = useState("");
+  const [courseCatFilter, setCourseCatFilter] = useState("all");
+  const [editingCourse, setEditingCourse] = useState<CourseRecord | null>(null);
+  const [showCourseModal, setShowCourseModal] = useState(false);
+
+  // Course form state
+  const [cTitle, setCTitle] = useState("");
+  const [cSlug, setCSlug] = useState("");
+  const [cCategoryId, setCCategoryId] = useState(initialCategories[0]?.id || "");
+  const [cSummary, setCSummary] = useState("");
+  const [cDescription, setCDescription] = useState("");
+  const [cDuration, setCDuration] = useState("8 Weeks");
+  const [cMode, setCMode] = useState<"ONLINE" | "CLASSROOM" | "HYBRID">("HYBRID");
+  const [cFee, setCFee] = useState("₹14,999");
+  const [cLevel, setCLevel] = useState("Beginner to Intermediate");
+  const [cBadge, setCBadge] = useState("");
+  const [cOutcomesText, setCOutcomesText] = useState("");
+  const [cSyllabusText, setCSyllabusText] = useState("");
+  const [cFeatured, setCFeatured] = useState(false);
+  const [cPublished, setCPublished] = useState(true);
+  const [savingCourse, setSavingCourse] = useState(false);
+
+  // Post modal state
+  const [editingPost, setEditingPost] = useState<PostRecord | null>(null);
+  const [showPostModal, setShowPostModal] = useState(false);
+  const [pTitle, setPTitle] = useState("");
+  const [pSlug, setPSlug] = useState("");
+  const [pCategory, setPCategory] = useState("Career Guide");
+  const [pAuthor, setPAuthor] = useState(adminName);
+  const [pReadTime, setPReadTime] = useState("5 min read");
+  const [pExcerpt, setPExcerpt] = useState("");
+  const [pContent, setPContent] = useState("");
+  const [pPublished, setPPublished] = useState(true);
+  const [savingPost, setSavingPost] = useState(false);
+
+  function notify(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3500);
+  }
+
+  const filteredEnquiries = useMemo(() => {
+    const q = enquiryQuery.trim().toLowerCase();
+    return enquiries.filter((e) => {
+      if (enquiryFilter !== "ALL" && e.status !== enquiryFilter) return false;
+      if (!q) return true;
+      return (
+        e.name.toLowerCase().includes(q) ||
+        e.mobile.toLowerCase().includes(q) ||
+        e.city.toLowerCase().includes(q) ||
+        e.courseName.toLowerCase().includes(q)
+      );
+    });
+  }, [enquiries, enquiryFilter, enquiryQuery]);
+
+  const filteredCourses = useMemo(() => {
+    const q = courseQuery.trim().toLowerCase();
+    return courses.filter((c) => {
+      if (courseCatFilter !== "all" && c.categoryId !== courseCatFilter) return false;
+      if (!q) return true;
+      return c.title.toLowerCase().includes(q) || c.categoryName.toLowerCase().includes(q);
+    });
+  }, [courses, courseCatFilter, courseQuery]);
+
+  async function updateEnquiry(id: string, status: EnquiryStatusType, notes?: string | null) {
+    setSavingEnquiryId(id);
+    try {
+      const res = await fetch(`${getPublicApiUrl()}/api/admin/enquiries/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status, notes: notes ?? null }),
+      });
+      const data = (await res.json()) as { enquiry?: EnquiryRecord; error?: string };
+      if (!res.ok || !data.enquiry) {
+        notify(data.error || "Failed to update enquiry.");
+        return;
+      }
+      setEnquiries((prev) => prev.map((e) => (e.id === id ? data.enquiry! : e)));
+      notify("Enquiry updated.");
+    } finally {
+      setSavingEnquiryId(null);
+    }
+  }
+
+  async function toggleCoursePublish(course: CourseRecord) {
+    const res = await fetch(`${getPublicApiUrl()}/api/admin/courses/${course.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ isPublished: !course.isPublished }),
+    });
+    const data = (await res.json()) as { course?: CourseRecord; error?: string };
+    if (!res.ok || !data.course) {
+      notify(data.error || "Could not update visibility.");
+      return;
+    }
+    setCourses((prev) => prev.map((c) => (c.id === course.id ? data.course! : c)));
+    notify(data.course.isPublished ? "Course published." : "Course hidden from catalog.");
+  }
+
+  function openNewCourseModal() {
+    setEditingCourse(null);
+    setCTitle("");
+    setCSlug("");
+    setCCategoryId(initialCategories[0]?.id || "");
+    setCSummary("");
+    setCDescription("");
+    setCDuration("8 Weeks");
+    setCMode("HYBRID");
+    setCFee("₹14,999");
+    setCLevel("Beginner to Intermediate");
+    setCBadge("");
+    setCOutcomesText(
+      "Master practical workflows\nBuild a mentor-reviewed portfolio project",
+    );
+    setCSyllabusText(
+      "Module 01 | Foundations & Setup | Core concepts, Audience & strategy, Tool setup\nModule 02 | Live Execution | Hands-on campaign execution, Optimization, Final project",
+    );
+    setCFeatured(false);
+    setCPublished(true);
+    setShowCourseModal(true);
+  }
+
+  function openEditCourseModal(course: CourseRecord) {
+    setEditingCourse(course);
+    setCTitle(course.title);
+    setCSlug(course.slug);
+    setCCategoryId(course.categoryId);
+    setCSummary(course.shortSummary);
+    setCDescription(course.description);
+    setCDuration(course.duration);
+    setCMode(course.mode);
+    setCFee(course.fee);
+    setCLevel(course.level);
+    setCBadge(course.badge || "");
+    setCOutcomesText(course.outcomes.join("\n"));
+    setCSyllabusText(
+      course.syllabus
+        .map((s) => `${s.module} | ${s.title} | ${s.topics.join(", ")}`)
+        .join("\n"),
+    );
+    setCFeatured(course.isFeatured);
+    setCPublished(course.isPublished);
+    setShowCourseModal(true);
+  }
+
+  async function saveCourse(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingCourse(true);
+    try {
+      const outcomes = cOutcomesText
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      const syllabus = cSyllabusText
+        .split("\n")
+        .map((line, i) => {
+          const parts = line.split("|").map((p) => p.trim());
+          return {
+            module: parts[0] || `Module 0${i + 1}`,
+            title: parts[1] || "Core Training",
+            topics: (parts[2] || "Practical hands-on session")
+              .split(",")
+              .map((t) => t.trim())
+              .filter(Boolean),
+          };
+        })
+        .filter((m) => m.title);
+
+      const payload = {
+        title: cTitle,
+        slug: cSlug || slugify(cTitle),
+        categoryId: cCategoryId,
+        shortSummary: cSummary,
+        description: cDescription,
+        duration: cDuration,
+        mode: cMode,
+        fee: cFee,
+        level: cLevel,
+        badge: cBadge || null,
+        outcomes: outcomes.length > 0 ? outcomes : ["Hands-on practical training"],
+        syllabus:
+          syllabus.length > 0
+            ? syllabus
+            : [
+                {
+                  module: "Module 01",
+                  title: "Core Curriculum",
+                  topics: ["Guided workshops and project review"],
+                },
+              ],
+        faqs: editingCourse?.faqs ?? [],
+        isFeatured: cFeatured,
+        isPublished: cPublished,
+        order: editingCourse?.order ?? courses.length + 1,
+      };
+
+      const url = editingCourse
+        ? `${getPublicApiUrl()}/api/admin/courses/${editingCourse.id}`
+        : `${getPublicApiUrl()}/api/admin/courses`;
+      const method = editingCourse ? "PATCH" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as { course?: CourseRecord; error?: string };
+      if (!res.ok || !data.course) {
+        notify(data.error || "Unable to save course.");
+        return;
+      }
+
+      if (editingCourse) {
+        setCourses((prev) => prev.map((c) => (c.id === editingCourse.id ? data.course! : c)));
+        notify("Course updated.");
+      } else {
+        setCourses((prev) => [...prev, data.course!]);
+        notify("Course created.");
+      }
+      setShowCourseModal(false);
+    } finally {
+      setSavingCourse(false);
+    }
+  }
+
+  function openNewPostModal() {
+    setEditingPost(null);
+    setPTitle("");
+    setPSlug("");
+    setPCategory("Career Guide");
+    setPAuthor(adminName);
+    setPReadTime("5 min read");
+    setPExcerpt("");
+    setPContent("");
+    setPPublished(true);
+    setShowPostModal(true);
+  }
+
+  function openEditPostModal(post: PostRecord) {
+    setEditingPost(post);
+    setPTitle(post.title);
+    setPSlug(post.slug);
+    setPCategory(post.category);
+    setPAuthor(post.authorName);
+    setPReadTime(post.readTime);
+    setPExcerpt(post.excerpt);
+    setPContent(post.content);
+    setPPublished(post.isPublished);
+    setShowPostModal(true);
+  }
+
+  async function savePost(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingPost(true);
+    try {
+      const payload = {
+        title: pTitle,
+        slug: pSlug || slugify(pTitle),
+        category: pCategory,
+        authorName: pAuthor,
+        readTime: pReadTime,
+        excerpt: pExcerpt,
+        content: pContent,
+        isPublished: pPublished,
+      };
+      const url = editingPost
+        ? `${getPublicApiUrl()}/api/admin/posts/${editingPost.id}`
+        : `${getPublicApiUrl()}/api/admin/posts`;
+      const method = editingPost ? "PATCH" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as { post?: PostRecord; error?: string };
+      if (!res.ok || !data.post) {
+        notify(data.error || "Unable to save blog post.");
+        return;
+      }
+
+      if (editingPost) {
+        setPosts((prev) => prev.map((p) => (p.id === editingPost.id ? data.post! : p)));
+        notify("Blog post updated.");
+      } else {
+        setPosts((prev) => [data.post!, ...prev]);
+        notify("Blog post published.");
+      }
+      setShowPostModal(false);
+    } finally {
+      setSavingPost(false);
+    }
+  }
+
+  const enquiryCounts = {
+    all: enquiries.length,
+    NEW: enquiries.filter((e) => e.status === "NEW").length,
+    CONTACTED: enquiries.filter((e) => e.status === "CONTACTED").length,
+    ENROLLED: enquiries.filter((e) => e.status === "ENROLLED").length,
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F4F6FF]">
+      {/* Admin Topbar */}
+      <header className="sticky top-0 z-30 border-b border-[#D8E0FB] bg-white">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-4">
+            <BrandLogo href="/admin" />
+            <span className="hidden rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-3 py-1 text-xs font-semibold text-[#475569] sm:inline-flex items-center gap-1.5">
+              <Database className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
+              {databaseConnected ? "PostgreSQL Connected" : "Local Dev Store"}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="rounded-full border border-[#D8E0FB] px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0]"
+            >
+              View Site
+            </Link>
+            <div className="hidden text-right sm:block">
+              <p className="text-xs font-bold text-[#0F172A]">{adminName}</p>
+              <p className="text-[11px] text-[#475569]">{adminEmail}</p>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                await fetch(`${getPublicApiUrl()}/api/auth/logout`, {
+                  method: "POST",
+                  credentials: "include",
+                }).catch(() => null);
+                router.push("/admin/login");
+                router.refresh();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1E293B]"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#0B1120] px-5 py-2.5 text-sm font-semibold text-white shadow-lg"
+        >
+          {toast}
+        </div>
+      )}
+
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {/* Tabs */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#D8E0FB] pb-4">
+          <button
+            type="button"
+            onClick={() => setActiveTab("enquiries")}
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
+              activeTab === "enquiries"
+                ? "bg-[#2546F0] text-white"
+                : "bg-white text-[#334155] hover:text-[#0F172A]"
+            }`}
+          >
+            <Users className="h-4 w-4" aria-hidden="true" />
+            Enquiries ({enquiries.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("courses")}
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
+              activeTab === "courses"
+                ? "bg-[#2546F0] text-white"
+                : "bg-white text-[#334155] hover:text-[#0F172A]"
+            }`}
+          >
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+            Courses ({courses.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("posts")}
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
+              activeTab === "posts"
+                ? "bg-[#2546F0] text-white"
+                : "bg-white text-[#334155] hover:text-[#0F172A]"
+            }`}
+          >
+            <FileText className="h-4 w-4" aria-hidden="true" />
+            Blog Posts ({posts.length})
+          </button>
+        </div>
+
+        {/* ENQUIRIES TAB */}
+        {activeTab === "enquiries" && (
+          <div className="mt-6 space-y-6">
+            <div className="grid gap-4 sm:grid-cols-4">
+              {[
+                { label: "Total Enquiries", value: enquiryCounts.all },
+                { label: "New", value: enquiryCounts.NEW },
+                { label: "Contacted", value: enquiryCounts.CONTACTED },
+                { label: "Enrolled", value: enquiryCounts.ENROLLED },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="rounded-2xl border border-[#D8E0FB] bg-white p-5"
+                >
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
+                    {stat.label}
+                  </p>
+                  <p className="mt-1 font-display text-3xl font-bold text-[#0F172A]">
+                    {stat.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-3 rounded-2xl border border-[#D8E0FB] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap gap-2">
+                {(["ALL", "NEW", "CONTACTED", "ENROLLED"] as const).map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    onClick={() => setEnquiryFilter(status)}
+                    className={`rounded-full px-4 py-1.5 text-xs font-semibold ${
+                      enquiryFilter === status
+                        ? "bg-[#2546F0] text-white"
+                        : "bg-[#F4F6FF] text-[#334155]"
+                    }`}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative sm:w-72">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={enquiryQuery}
+                  onChange={(e) => setEnquiryQuery(e.target.value)}
+                  placeholder="Search name, mobile, city..."
+                  className="w-full rounded-full border border-[#D8E0FB] bg-[#F4F6FF]/70 py-2 pl-9 pr-4 text-sm focus:border-[#2546F0] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {filteredEnquiries.length === 0 ? (
+              <div className="rounded-3xl border border-[#D8E0FB] bg-white p-12 text-center text-sm text-[#475569]">
+                No enquiries match the current filter. New student enquiries from the website will
+                appear here.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredEnquiries.map((enq) => {
+                  const noteValue = notesDraft[enq.id] ?? enq.notes ?? "";
+                  return (
+                    <div
+                      key={enq.id}
+                      className="rounded-3xl border border-[#D8E0FB] bg-white p-6 shadow-xs"
+                    >
+                      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                              {enq.name}
+                            </h3>
+                            <span
+                              className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${STATUS_BADGE[enq.status]}`}
+                            >
+                              {enq.status}
+                            </span>
+                            <span className="text-xs text-[#475569]">
+                              {new Date(enq.createdAt).toLocaleString("en-IN")}
+                            </span>
+                          </div>
+
+                          <p className="mt-1.5 text-sm font-semibold text-[#2546F0]">
+                            Course: {enq.courseName}
+                          </p>
+                          <p className="mt-1 text-sm text-[#475569]">
+                            City: <strong className="text-[#0F172A]">{enq.city}</strong>
+                            {enq.email ? ` • ${enq.email}` : ""}
+                            {enq.sourcePage ? ` • Source: ${enq.sourcePage}` : ""}
+                          </p>
+                          {enq.message && (
+                            <p className="mt-2 rounded-xl bg-[#F4F6FF] p-3 text-sm text-[#334155]">
+                              &ldquo;{enq.message}&rdquo;
+                            </p>
+                          )}
+
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <a
+                              href={`tel:${enq.mobile.replace(/[^+\d]/g, "")}`}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0]"
+                            >
+                              <PhoneCall className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
+                              {enq.mobile}
+                            </a>
+                            <a
+                              href={getWhatsAppUrl(
+                                `Hi ${enq.name}, following up from Viralstan Academy regarding your enquiry for ${enq.courseName}.`,
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                              WhatsApp Follow-Up
+                            </a>
+                          </div>
+                        </div>
+
+                        <div className="w-full space-y-2.5 lg:w-80">
+                          <div className="flex items-center gap-2">
+                            <label
+                              htmlFor={`status-${enq.id}`}
+                              className="text-xs font-semibold text-[#475569]"
+                            >
+                              Status:
+                            </label>
+                            <select
+                              id={`status-${enq.id}`}
+                              value={enq.status}
+                              disabled={savingEnquiryId === enq.id}
+                              onChange={(e) =>
+                                updateEnquiry(
+                                  enq.id,
+                                  e.target.value as EnquiryStatusType,
+                                  noteValue,
+                                )
+                              }
+                              className="flex-1 rounded-xl border border-[#D8E0FB] bg-[#F4F6FF] px-3 py-2 text-xs font-semibold text-[#0F172A]"
+                            >
+                              <option value="NEW">NEW</option>
+                              <option value="CONTACTED">CONTACTED</option>
+                              <option value="ENROLLED">ENROLLED</option>
+                            </select>
+                          </div>
+
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              aria-label="Follow-up notes"
+                              value={noteValue}
+                              onChange={(e) =>
+                                setNotesDraft((prev) => ({ ...prev, [enq.id]: e.target.value }))
+                              }
+                              placeholder="Staff follow-up note..."
+                              className="flex-1 rounded-xl border border-[#D8E0FB] px-3 py-2 text-xs"
+                            />
+                            <button
+                              type="button"
+                              disabled={savingEnquiryId === enq.id}
+                              onClick={() => updateEnquiry(enq.id, enq.status, noteValue)}
+                              className="rounded-xl bg-[#2546F0] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1A35C9]"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* COURSES TAB */}
+        {activeTab === "courses" && (
+          <div className="mt-6 space-y-6">
+            <div className="flex flex-col gap-3 rounded-2xl border border-[#D8E0FB] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="relative sm:w-64">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={courseQuery}
+                    onChange={(e) => setCourseQuery(e.target.value)}
+                    placeholder="Filter courses..."
+                    className="w-full rounded-full border border-[#D8E0FB] bg-[#F4F6FF]/70 py-2 pl-9 pr-4 text-sm"
+                  />
+                </div>
+                <select
+                  aria-label="Filter by category"
+                  value={courseCatFilter}
+                  onChange={(e) => setCourseCatFilter(e.target.value)}
+                  className="rounded-full border border-[#D8E0FB] bg-[#F4F6FF]/70 px-4 py-2 text-sm font-medium"
+                >
+                  <option value="all">All Categories</option>
+                  {initialCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={openNewCourseModal}
+                className="inline-flex items-center gap-2 rounded-full bg-[#2546F0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1A35C9]"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add Course
+              </button>
+            </div>
+
+            <div className="overflow-hidden rounded-3xl border border-[#D8E0FB] bg-white shadow-xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="border-b border-[#E9EEFF] bg-[#F4F6FF] text-xs font-semibold uppercase tracking-wider text-[#475569]">
+                    <tr>
+                      <th className="px-5 py-3.5">Course</th>
+                      <th className="px-5 py-3.5">Category</th>
+                      <th className="px-5 py-3.5">Duration / Mode</th>
+                      <th className="px-5 py-3.5">Fee</th>
+                      <th className="px-5 py-3.5">Visibility</th>
+                      <th className="px-5 py-3.5 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E9EEFF]">
+                    {filteredCourses.map((course) => (
+                      <tr key={course.id} className="hover:bg-[#F4F6FF]/50">
+                        <td className="px-5 py-4">
+                          <p className="font-display font-bold text-[#0F172A]">{course.title}</p>
+                          <p className="text-xs text-[#475569]">/courses/{course.slug}</p>
+                        </td>
+                        <td className="px-5 py-4 text-[#334155]">{course.categoryName}</td>
+                        <td className="px-5 py-4 text-[#334155]">
+                          {course.duration} &bull; {course.mode}
+                        </td>
+                        <td className="px-5 py-4 font-medium text-[#0F172A]">{course.fee}</td>
+                        <td className="px-5 py-4">
+                          <span
+                            className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
+                              course.isPublished
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-slate-200 text-slate-700"
+                            }`}
+                          >
+                            {course.isPublished ? "Visible" : "Hidden"}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          <div className="inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => toggleCoursePublish(course)}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#D8E0FB] px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0]"
+                            >
+                              {course.isPublished ? (
+                                <>
+                                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Hide
+                                </>
+                              ) : (
+                                <>
+                                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Publish
+                                </>
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEditCourseModal(course)}
+                              className="inline-flex items-center gap-1 rounded-full bg-[#E9EEFF] px-3 py-1.5 text-xs font-semibold text-[#2546F0] hover:bg-[#D8E0FB]"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                              Edit
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* BLOG POSTS TAB */}
+        {activeTab === "posts" && (
+          <div className="mt-6 space-y-6">
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={openNewPostModal}
+                className="inline-flex items-center gap-2 rounded-full bg-[#2546F0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1A35C9]"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                New Blog Post
+              </button>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              {posts.map((post) => (
+                <div
+                  key={post.id}
+                  className="flex flex-col justify-between rounded-3xl border border-[#D8E0FB] bg-white p-6"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="rounded-full bg-[#E9EEFF] px-3 py-1 text-xs font-semibold text-[#2546F0]">
+                        {post.category}
+                      </span>
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                          post.isPublished
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-slate-200 text-slate-700"
+                        }`}
+                      >
+                        {post.isPublished ? "Published" : "Draft"}
+                      </span>
+                    </div>
+                    <h3 className="mt-3 font-display text-lg font-bold text-[#0F172A]">
+                      {post.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-[#475569]">{post.excerpt}</p>
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-between border-t border-[#E9EEFF] pt-4 text-xs text-[#475569]">
+                    <span>
+                      {post.authorName} &bull; {post.readTime}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openEditPostModal(post)}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#E9EEFF] px-3.5 py-1.5 font-semibold text-[#2546F0]"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Edit Post
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* COURSE MODAL */}
+      {showCourseModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingCourse ? "Edit Course" : "Add Course"}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+        >
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+            <div className="flex items-center justify-between border-b border-[#E9EEFF] pb-4">
+              <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                {editingCourse ? `Edit: ${editingCourse.title}` : "Add New Course"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowCourseModal(false)}
+                aria-label="Close course modal"
+                className="rounded-full p-2 text-slate-500 hover:bg-[#F4F6FF]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={saveCourse} className="mt-5 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                    Course Title
+                  </label>
+                  <input
+                    required
+                    value={cTitle}
+                    onChange={(e) => {
+                      setCTitle(e.target.value);
+                      if (!editingCourse) setCSlug(slugify(e.target.value));
+                    }}
+                    className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                    URL Slug
+                  </label>
+                  <input
+                    required
+                    value={cSlug}
+                    onChange={(e) => setCSlug(slugify(e.target.value))}
+                    className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                    Category
+                  </label>
+                  <select
+                    value={cCategoryId}
+                    onChange={(e) => setCCategoryId(e.target.value)}
+                    className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                  >
+                    {initialCategories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                    Duration
+                  </label>
+                  <input
+                    required
+                    value={cDuration}
+                    onChange={(e) => setCDuration(e.target.value)}
+                    className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">Mode</label>
+                  <select
+                    value={cMode}
+                    onChange={(e) => setCMode(e.target.value as "ONLINE" | "CLASSROOM" | "HYBRID")}
+                    className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                  >
+                    <option value="HYBRID">Hybrid (Online + Classroom)</option>
+                    <option value="ONLINE">Online</option>
+                    <option value="CLASSROOM">Classroom</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">Fee</label>
+                  <input
+                    required
+                    value={cFee}
+                    onChange={(e) => setCFee(e.target.value)}
+                    className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">Level</label>
+                  <input
+                    required
+                    value={cLevel}
+                    onChange={(e) => setCLevel(e.target.value)}
+                    className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                    Badge (Optional)
+                  </label>
+                  <input
+                    value={cBadge}
+                    onChange={(e) => setCBadge(e.target.value)}
+                    placeholder="e.g. Flagship"
+                    className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                  Short Summary
+                </label>
+                <textarea
+                  required
+                  rows={2}
+                  value={cSummary}
+                  onChange={(e) => setCSummary(e.target.value)}
+                  className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                  Full Description
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={cDescription}
+                  onChange={(e) => setCDescription(e.target.value)}
+                  className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                  Learning Outcomes (one per line)
+                </label>
+                <textarea
+                  rows={3}
+                  value={cOutcomesText}
+                  onChange={(e) => setCOutcomesText(e.target.value)}
+                  className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                  Syllabus Modules (format: Module 01 | Title | topic 1, topic 2)
+                </label>
+                <textarea
+                  rows={3}
+                  value={cSyllabusText}
+                  onChange={(e) => setCSyllabusText(e.target.value)}
+                  className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-6 pt-1">
+                <label className="inline-flex items-center gap-2 text-sm font-medium text-[#0F172A]">
+                  <input
+                    type="checkbox"
+                    checked={cPublished}
+                    onChange={(e) => setCPublished(e.target.checked)}
+                  />
+                  Visible on website
+                </label>
+                <label className="inline-flex items-center gap-2 text-sm font-medium text-[#0F172A]">
+                  <input
+                    type="checkbox"
+                    checked={cFeatured}
+                    onChange={(e) => setCFeatured(e.target.checked)}
+                  />
+                  Feature on Home page
+                </label>
+              </div>
+
+              <div className="flex justify-end gap-3 border-t border-[#E9EEFF] pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowCourseModal(false)}
+                  className="rounded-full border border-[#D8E0FB] px-5 py-2.5 text-sm font-semibold text-[#0F172A]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingCourse}
+                  className="rounded-full bg-[#2546F0] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#1A35C9] disabled:opacity-60"
+                >
+                  {savingCourse ? "Saving..." : "Save Course"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* BLOG POST MODAL */}
+      {showPostModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingPost ? "Edit Blog Post" : "New Blog Post"}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+        >
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+            <div className="flex items-center justify-between border-b border-[#E9EEFF] pb-4">
+              <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                {editingPost ? "Edit Blog Post" : "Create Blog Post"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowPostModal(false)}
+                aria-label="Close blog modal"
+                className="rounded-full p-2 text-slate-500 hover:bg-[#F4F6FF]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={savePost} className="mt-5 space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                    Article Title
+                  </label>
+                  <input
+                    required
+                    value={pTitle}
+                    onChange={(e) => {
+                      setPTitle(e.target.value);
+                      if (!editingPost) setPSlug(slugify(e.target.value));
+                    }}
+                    className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">Slug</label>
+                  <input
+                    required
+                    value={pSlug}
+                    onChange={(e) => setPSlug(slugify(e.target.value))}
+                    className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                    Category
+                  </label>
+                  <input
+                    required
+                    value={pCategory}
+                    onChange={(e) => setPCategory(e.target.value)}
+                    className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">Author</label>
+                  <input
+                    required
+                    value={pAuthor}
+                    onChange={(e) => setPAuthor(e.target.value)}
+                    className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                    Read Time
+                  </label>
+                  <input
+                    required
+                    value={pReadTime}
+                    onChange={(e) => setPReadTime(e.target.value)}
+                    className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0F172A]">Excerpt</label>
+                <textarea
+                  required
+                  rows={2}
+                  value={pExcerpt}
+                  onChange={(e) => setPExcerpt(e.target.value)}
+                  className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-[#0F172A]">
+                  Article Body (separate paragraphs with a blank line)
+                </label>
+                <textarea
+                  required
+                  rows={6}
+                  value={pContent}
+                  onChange={(e) => setPContent(e.target.value)}
+                  className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
+                />
+              </div>
+
+              <label className="inline-flex items-center gap-2 text-sm font-medium text-[#0F172A]">
+                <input
+                  type="checkbox"
+                  checked={pPublished}
+                  onChange={(e) => setPPublished(e.target.checked)}
+                />
+                Publish on website
+              </label>
+
+              <div className="flex justify-end gap-3 border-t border-[#E9EEFF] pt-4">
+                <button
+                  type="button"
+                  onClick={() => setShowPostModal(false)}
+                  className="rounded-full border border-[#D8E0FB] px-5 py-2.5 text-sm font-semibold text-[#0F172A]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingPost}
+                  className="rounded-full bg-[#2546F0] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#1A35C9] disabled:opacity-60"
+                >
+                  {savingPost ? "Saving..." : "Save Post"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

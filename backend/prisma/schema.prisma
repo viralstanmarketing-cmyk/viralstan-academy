@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum CourseMode {
+  ONLINE
+  CLASSROOM
+  HYBRID
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  ENROLLED
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  shortLabel  String
+  description String
+  order       Int      @default(0)
+  isPublished Boolean  @default(true)
+  courses     Course[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([order])
+}
+
+model Course {
+  id           String     @id @default(cuid())
+  slug         String     @unique
+  title        String
+  shortSummary String
+  description  String
+  categoryId   String
+  category     Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  duration     String
+  mode         CourseMode @default(HYBRID)
+  fee          String
+  level        String     @default("Beginner to Advanced")
+  badge        String?
+  outcomes     Json
+  syllabus     Json
+  faqs         Json
+  isFeatured   Boolean    @default(false)
+  isPublished  Boolean    @default(true)
+  order        Int        @default(0)
+  enquiries    Enquiry[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([categoryId])
+  @@index([isPublished, isFeatured])
+  @@index([order])
+}
+
+model Enquiry {
+  id         String        @id @default(cuid())
+  name       String
+  mobile     String
+  email      String?
+  city       String
+  courseId   String?
+  course     Course?       @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  courseName String
+  message    String?
+  sourcePage String?
+  status     EnquiryStatus @default(NEW)
+  notes      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Post {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  excerpt     String
+  content     String
+  category    String
+  authorName  String
+  readTime    String   @default("5 min read")
+  isPublished Boolean  @default(true)
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished, publishedAt])
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("ADMIN")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}

@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+:root {
+  /* Core brand palette anchored on PRD #F4F6FF; centralized for easy 1:1 viralstan.com token swap */
+  --brand-bg: #f4f6ff;
+  --brand-surface: #ffffff;
+  --brand-surface-alt: #e9eeff;
+  --brand-ink: #0f172a;
+  --brand-ink-muted: #475569;
+  --brand-primary: #2546f0;
+  --brand-primary-hover: #1a35c9;
+  --brand-accent: #0ea5e9;
+  --brand-accent-soft: #dbeafe;
+  --brand-border: #d8e0fb;
+  --brand-dark: #0b1120;
+}
+
+@theme inline {
+  --color-background: var(--brand-bg);
+  --color-foreground: var(--brand-ink);
+  --color-surface: var(--brand-surface);
+  --color-surface-alt: var(--brand-surface-alt);
+  --color-primary: var(--brand-primary);
+  --color-primary-hover: var(--brand-primary-hover);
+  --color-accent: var(--brand-accent);
+  --color-muted: var(--brand-ink-muted);
+  --color-border: var(--brand-border);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background-color: var(--brand-bg);
+  color: var(--brand-ink);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Accessible focus ring across interactive controls */
+:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
