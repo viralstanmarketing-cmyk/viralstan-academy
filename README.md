@@ -1,8 +1,9 @@
 # Viralstan Academy Website (`viralstanacademy.com`)
 
 Split full-stack application for **Viralstan Academy**:
-- **`frontend/`**: Next.js 16 (App Router, TypeScript, Tailwind CSS v4, `lucide-react`, `motion`, `gsap`)
-- **`backend/`**: Node.js + Express 5 + TypeScript + Prisma 7 + PostgreSQL REST API (handles all database access, Zod validation, rate limiting, and JWT/cookie admin authentication)
+- **`frontend/`**: Next.js 16 (App Router, TypeScript, Tailwind CSS v4 via `@tailwindcss/postcss` + Webpack, `lucide-react`, `motion`, `gsap`)
+- **`backend/`**: Node.js + Express 5 + TypeScript + `mysql2` (MySQL on Hostinger) REST API handling all database access via parameterized queries, Zod validation, rate limiting, and JWT/cookie admin authentication
+- **`database/`**: SQL schema (`database/schema.sql`) and non-destructive course/category/blog seed data (`database/seed.sql`)
 
 ---
 
@@ -10,19 +11,27 @@ Split full-stack application for **Viralstan Academy**:
 
 ```text
 .
-├── backend/                  # Express + TypeScript + Prisma REST API (port 4000)
-│   ├── prisma/
-│   │   ├── schema.prisma     # PostgreSQL schema (Category, Course, Enquiry, Post, AdminUser)
-│   │   └── seed.ts           # Seeds 5 categories, 33 courses, 3 blog posts, and AdminUser
+├── backend/                  # Express + TypeScript + mysql2 REST API (port 4000)
 │   ├── src/
 │   │   ├── config/env.ts
-│   │   ├── lib/              # Prisma client, repository, Zod validation, rate limiter, JWT
+│   │   ├── lib/
+│   │   │   ├── db.ts         # Single shared mysql2 connection pool reading DATABASE_URL
+│   │   │   ├── repository.ts # Parameterized SQL queries (and dev JSON fallback if DATABASE_URL unset)
+│   │   │   ├── auth-jwt.ts   # Signed JWT session + HttpOnly cookie helpers
+│   │   │   ├── rate-limit.ts # Sliding-window IP rate limiter
+│   │   │   └── validation.ts # Zod input schemas
 │   │   ├── middleware/       # Auth guard & error handler
 │   │   ├── routes/           # /api/* public, /api/auth/*, /api/admin/*
+│   │   ├── scripts/
+│   │   │   └── seed-admin.ts # Seeds/updates the hashed AdminUser in MySQL
 │   │   ├── app.ts            # Express app + CORS + Helmet + cookie-parser
 │   │   └── index.ts
 │   ├── .env.example
 │   └── package.json
+│
+├── database/
+│   ├── schema.sql            # Non-destructive CREATE TABLE IF NOT EXISTS for MySQL
+│   └── seed.sql              # Non-destructive INSERT ... ON DUPLICATE KEY UPDATE for categories, courses & posts
 │
 └── frontend/                 # Next.js 16 App Router UI (port 3000)
     ├── src/
@@ -31,6 +40,7 @@ Split full-stack application for **Viralstan Academy**:
     │   ├── lib/              # REST API client & academy config
     │   └── proxy.ts          # Route guard calling backend /api/auth/me
     ├── .env.example
+    ├── postcss.config.mjs
     └── package.json
 ```
 
@@ -39,7 +49,24 @@ Split full-stack application for **Viralstan Academy**:
 ## Prerequisites
 
 - **Node.js** `20.9+` (tested on `v22.23.2`)
-- **PostgreSQL** database (e.g. Neon) — optional in local development (if `DATABASE_URL` is blank, the backend automatically uses a local JSON fallback store in `backend/.data/dev-store.json` initialized from seed data).
+- **MySQL** database (e.g. Hostinger MySQL / MariaDB) — optional in local development (if `DATABASE_URL` is blank, the backend uses a local JSON fallback store in `backend/.data/dev-store.json` initialized from seed data).
+
+---
+
+## Database Setup (Hostinger MySQL)
+
+1. In Hostinger hPanel → **Databases → Management**, create a MySQL database and user, and copy your credentials into `backend/.env`:
+   ```env
+   DATABASE_URL="mysql://DB_USER:DB_PASSWORD@DB_HOST:3306/DB_NAME"
+   ```
+2. Open **phpMyAdmin** (or `mysql` CLI) and import/run:
+   1. `database/schema.sql` (creates `categories`, `courses`, `enquiries`, `posts`, and `admin_users` safely with `IF NOT EXISTS`)
+   2. `database/seed.sql` (upserts the 5 categories, 33 courses, and 3 blog posts without deleting existing rows)
+3. Seed your staff admin login account (hashed with `bcryptjs`) from `backend/`:
+   ```bash
+   cd backend
+   npm run db:seed-admin
+   ```
 
 ---
 
@@ -54,17 +81,9 @@ cp .env.example .env
 ```
 
 Edit `backend/.env`:
-- Set `DATABASE_URL` to your PostgreSQL/Neon connection string (or leave blank in local dev to use the automatic JSON fallback store).
+- Set `DATABASE_URL` to your MySQL connection string (or leave blank in local dev to use the automatic JSON fallback store).
 - Set a strong `JWT_SECRET` (32+ characters).
 - Verify `CORS_ORIGINS="http://localhost:3000,http://127.0.0.1:3000"`.
-
-If using PostgreSQL, push the schema and seed initial data:
-
-```bash
-npm run prisma:generate
-npm run prisma:push
-npm run prisma:seed
-```
 
 Start the backend dev server (defaults to `http://localhost:4000`):
 
@@ -96,32 +115,35 @@ Open `http://localhost:3000` for the public website and `http://localhost:3000/a
 
 ---
 
-## Production Build & Start
+## Production Build & Deployment (Hostinger)
 
 ### Backend
 
 ```bash
 cd backend
-npm run prisma:generate
+npm install
 npm run build
 npm start
 ```
 
 ### Frontend
 
+`frontend/package.json` uses `next build --webpack` with `@tailwindcss/postcss` so it builds cleanly on Hostinger's Node.js hosting environment without requiring native Turbopack bindings.
+
 ```bash
 cd frontend
+npm install
 npm run build
 npm start
 ```
 
-> **Cross-domain production note**: If `frontend` and `backend` are hosted on different domains (e.g. `viralstanacademy.com` and `api.viralstanacademy.com`), set `CORS_ORIGINS="https://viralstanacademy.com"` and `COOKIE_CROSS_SITE="true"` in `backend/.env` (over HTTPS).
+> **Hostinger Git Deployment Note**: Set the **Root directory** of the frontend web app to `frontend`, keep Node.js at `22.x`, and set `BACKEND_URL` and `NEXT_PUBLIC_API_URL` in Hostinger Environment Variables. If `frontend` and `backend` are hosted on different domains, set `CORS_ORIGINS` and `COOKIE_CROSS_SITE="true"` in `backend/.env` (over HTTPS).
 
 ---
 
 ## Backend REST API Endpoints
 
-- `GET /api/health` — Service & database connectivity status
+- `GET /api/health` — Service & MySQL connectivity status
 - `GET /api/categories` — Published course categories
 - `GET /api/courses` — Published courses (supports `?category=`, `?q=`, `?featured=true`)
 - `GET /api/courses/:slug` — Single published course detail
@@ -135,12 +157,3 @@ npm start
 - `POST /api/admin/courses` & `PATCH /api/admin/courses/:id` — Create, edit, or hide/publish courses
 - `PATCH /api/admin/enquiries/:id` — Update enquiry status (`NEW`, `CONTACTED`, `ENROLLED`) & notes
 - `POST /api/admin/posts` & `PATCH /api/admin/posts/:id` — Create or edit blog posts
-
----
-
-## Pre-Launch Configuration Checklist
-
-- **Brand Tokens & Logo**: Replace CSS variables in `frontend/src/app/globals.css` and the SVG mark in `frontend/src/components/BrandLogo.tsx` with the exact `viralstan.com` assets.
-- **Contact, Campus & Trainers**: Update `frontend/.env.local` and `frontend/src/lib/site-config.ts`.
-- **Courses & Fees**: Confirm launch courses and pricing via `/admin` (or update `backend/src/lib/seed-data.ts` before seeding).
-- **Admin Credentials**: Change `ADMIN_SEED_PASSWORD` in `backend/.env` before running `npm run prisma:seed` in production.

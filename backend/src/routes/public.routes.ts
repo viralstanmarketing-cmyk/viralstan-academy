@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { isDatabaseConfigured } from "../lib/prisma";
+import { isDatabaseConfigured } from "../lib/db";
 import { checkRateLimit } from "../lib/rate-limit";
 import {
   createEnquiryRecord,

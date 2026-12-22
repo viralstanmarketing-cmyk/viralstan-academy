@@ -1,9 +1,10 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import type { RowDataPacket } from "mysql2/promise";
 import { env } from "../config/env";
-import { isDatabaseConfigured, prisma } from "./prisma";
+import { isDatabaseConfigured, pool } from "./db";
 import {
   seedCategories,
   seedCourses,
@@ -70,7 +71,173 @@ interface DevStore {
   enquiries: EnquiryRecord[];
 }
 
+interface CategoryRow extends RowDataPacket {
+  id: string;
+  slug: string;
+  name: string;
+  short_label: string;
+  description: string;
+  sort_order: number;
+  is_published: number | boolean;
+}
+
+interface CourseRow extends RowDataPacket {
+  id: string;
+  slug: string;
+  title: string;
+  short_summary: string;
+  description: string;
+  category_id: string;
+  category_slug: string;
+  category_name: string;
+  duration: string;
+  mode: CourseModeType;
+  fee: string;
+  level: string;
+  badge: string | null;
+  outcomes: unknown;
+  syllabus: unknown;
+  faqs: unknown;
+  is_featured: number | boolean;
+  is_published: number | boolean;
+  sort_order: number;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
+interface EnquiryRow extends RowDataPacket {
+  id: string;
+  name: string;
+  mobile: string;
+  email: string | null;
+  city: string;
+  course_id: string | null;
+  course_name: string;
+  message: string | null;
+  source_page: string | null;
+  status: EnquiryStatusType;
+  notes: string | null;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
+interface PostRow extends RowDataPacket {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  category: string;
+  author_name: string;
+  read_time: string;
+  is_published: number | boolean;
+  published_at: Date | string;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
+interface AdminUserRow extends RowDataPacket {
+  id: string;
+  name: string;
+  email: string;
+  password_hash: string;
+  role: string;
+}
+
 const DEV_STORE_PATH = path.join(process.cwd(), ".data", "dev-store.json");
+
+function createId(prefix: string): string {
+  return `${prefix}-${crypto.randomUUID()}`;
+}
+
+function parseJsonField<T>(value: unknown, fallback: T): T {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === "string") {
+    try {
+      return JSON.parse(value) as T;
+    } catch {
+      return fallback;
+    }
+  }
+  return value as T;
+}
+
+function toIsoString(value: Date | string): string {
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
+function mapCategoryRow(row: CategoryRow): CategoryRecord {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    shortLabel: row.short_label,
+    description: row.description,
+    order: Number(row.sort_order),
+    isPublished: Boolean(row.is_published),
+  };
+}
+
+function mapCourseRow(row: CourseRow): CourseRecord {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    shortSummary: row.short_summary,
+    description: row.description,
+    categoryId: row.category_id,
+    categorySlug: row.category_slug,
+    categoryName: row.category_name,
+    duration: row.duration,
+    mode: row.mode,
+    fee: row.fee,
+    level: row.level,
+    badge: row.badge,
+    outcomes: parseJsonField<string[]>(row.outcomes, []),
+    syllabus: parseJsonField<SyllabusModule[]>(row.syllabus, []),
+    faqs: parseJsonField<CourseFaq[]>(row.faqs, []),
+    isFeatured: Boolean(row.is_featured),
+    isPublished: Boolean(row.is_published),
+    order: Number(row.sort_order),
+    createdAt: toIsoString(row.created_at),
+    updatedAt: toIsoString(row.updated_at),
+  };
+}
+
+function mapEnquiryRow(row: EnquiryRow): EnquiryRecord {
+  return {
+    id: row.id,
+    name: row.name,
+    mobile: row.mobile,
+    email: row.email,
+    city: row.city,
+    courseId: row.course_id,
+    courseName: row.course_name,
+    message: row.message,
+    sourcePage: row.source_page,
+    status: row.status,
+    notes: row.notes,
+    createdAt: toIsoString(row.created_at),
+    updatedAt: toIsoString(row.updated_at),
+  };
+}
+
+function mapPostRow(row: PostRow): PostRecord {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    excerpt: row.excerpt,
+    content: row.content,
+    category: row.category,
+    authorName: row.author_name,
+    readTime: row.read_time,
+    isPublished: Boolean(row.is_published),
+    publishedAt: toIsoString(row.published_at),
+    createdAt: toIsoString(row.created_at),
+    updatedAt: toIsoString(row.updated_at),
+  };
+}
 
 function createInitialStore(): DevStore {
   const now = new Date().toISOString();
@@ -131,61 +298,20 @@ function writeDevStore(store: DevStore): void {
   fs.writeFileSync(DEV_STORE_PATH, JSON.stringify(store, null, 2), "utf-8");
 }
 
-function mapPrismaCourse(row: {
-  id: string;
-  slug: string;
-  title: string;
-  shortSummary: string;
-  description: string;
-  categoryId: string;
-  duration: string;
-  mode: CourseModeType;
-  fee: string;
-  level: string;
-  badge: string | null;
-  outcomes: unknown;
-  syllabus: unknown;
-  faqs: unknown;
-  isFeatured: boolean;
-  isPublished: boolean;
-  order: number;
-  createdAt: Date;
-  updatedAt: Date;
-  category: { slug: string; name: string };
-}): CourseRecord {
-  return {
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    shortSummary: row.shortSummary,
-    description: row.description,
-    categoryId: row.categoryId,
-    categorySlug: row.category.slug,
-    categoryName: row.category.name,
-    duration: row.duration,
-    mode: row.mode,
-    fee: row.fee,
-    level: row.level,
-    badge: row.badge,
-    outcomes: Array.isArray(row.outcomes) ? (row.outcomes as string[]) : [],
-    syllabus: Array.isArray(row.syllabus) ? (row.syllabus as SyllabusModule[]) : [],
-    faqs: Array.isArray(row.faqs) ? (row.faqs as CourseFaq[]) : [],
-    isFeatured: row.isFeatured,
-    isPublished: row.isPublished,
-    order: row.order,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  };
-}
-
 export async function verifyAdminCredentials(email: string, password: string) {
   const normalized = email.toLowerCase();
 
-  if (isDatabaseConfigured() && prisma) {
-    const user = await prisma.adminUser.findUnique({ where: { email: normalized } });
+  if (isDatabaseConfigured() && pool) {
+    const [rows] = await pool.execute<AdminUserRow[]>(
+      "SELECT id, name, email, password_hash, role FROM admin_users WHERE email = ? LIMIT 1",
+      [normalized],
+    );
+    const user = rows[0];
     if (!user) return null;
-    const ok = await bcrypt.compare(password, user.passwordHash);
+
+    const ok = await bcrypt.compare(password, user.password_hash);
     if (!ok) return null;
+
     return {
       sub: user.id,
       email: user.email,
@@ -209,20 +335,11 @@ export async function verifyAdminCredentials(email: string, password: string) {
 }
 
 export async function getPublicCategories(): Promise<CategoryRecord[]> {
-  if (isDatabaseConfigured() && prisma) {
-    const rows = await prisma.category.findMany({
-      where: { isPublished: true },
-      orderBy: { order: "asc" },
-    });
-    return rows.map((r) => ({
-      id: r.id,
-      slug: r.slug,
-      name: r.name,
-      shortLabel: r.shortLabel,
-      description: r.description,
-      order: r.order,
-      isPublished: r.isPublished,
-    }));
+  if (isDatabaseConfigured() && pool) {
+    const [rows] = await pool.execute<CategoryRow[]>(
+      "SELECT id, slug, name, short_label, description, sort_order, is_published FROM categories WHERE is_published = 1 ORDER BY sort_order ASC",
+    );
+    return rows.map(mapCategoryRow);
   }
 
   const store = readDevStore();
@@ -236,28 +353,58 @@ export async function getPublicCourses(filters?: {
   query?: string;
   featuredOnly?: boolean;
 }): Promise<CourseRecord[]> {
-  let courses: CourseRecord[];
+  if (isDatabaseConfigured() && pool) {
+    const categoryParam =
+      filters?.categorySlug && filters.categorySlug !== "all"
+        ? filters.categorySlug
+        : null;
+    const featuredParam = filters?.featuredOnly ? 1 : 0;
+    const searchTerm = filters?.query?.trim()
+      ? `%${filters.query.trim().toLowerCase()}%`
+      : null;
 
-  if (isDatabaseConfigured() && prisma) {
-    const rows = await prisma.course.findMany({
-      where: {
-        isPublished: true,
-        category: { isPublished: true },
-      },
-      include: { category: { select: { slug: true, name: true } } },
-      orderBy: [{ category: { order: "asc" } }, { order: "asc" }],
-    });
-    courses = rows.map(mapPrismaCourse);
-  } else {
-    const store = readDevStore();
-    const catOrder = new Map(store.categories.map((c) => [c.slug, c.order]));
-    courses = store.courses
-      .filter((c) => c.isPublished)
-      .sort((a, b) => {
-        const diff = (catOrder.get(a.categorySlug) ?? 99) - (catOrder.get(b.categorySlug) ?? 99);
-        return diff !== 0 ? diff : a.order - b.order;
-      });
+    const [rows] = await pool.execute<CourseRow[]>(
+      `SELECT
+        c.id, c.slug, c.title, c.short_summary, c.description, c.category_id,
+        cat.slug AS category_slug, cat.name AS category_name,
+        c.duration, c.mode, c.fee, c.level, c.badge,
+        c.outcomes, c.syllabus, c.faqs,
+        c.is_featured, c.is_published, c.sort_order,
+        c.created_at, c.updated_at
+      FROM courses c
+      INNER JOIN categories cat ON cat.id = c.category_id
+      WHERE c.is_published = 1
+        AND cat.is_published = 1
+        AND (? IS NULL OR cat.slug = ?)
+        AND (? = 0 OR c.is_featured = 1)
+        AND (
+          ? IS NULL
+          OR LOWER(c.title) LIKE ?
+          OR LOWER(c.short_summary) LIKE ?
+          OR LOWER(cat.name) LIKE ?
+        )
+      ORDER BY cat.sort_order ASC, c.sort_order ASC`,
+      [
+        categoryParam,
+        categoryParam,
+        featuredParam,
+        searchTerm,
+        searchTerm,
+        searchTerm,
+        searchTerm,
+      ],
+    );
+    return rows.map(mapCourseRow);
   }
+
+  const store = readDevStore();
+  const catOrder = new Map(store.categories.map((c) => [c.slug, c.order]));
+  let courses = store.courses
+    .filter((c) => c.isPublished)
+    .sort((a, b) => {
+      const diff = (catOrder.get(a.categorySlug) ?? 99) - (catOrder.get(b.categorySlug) ?? 99);
+      return diff !== 0 ? diff : a.order - b.order;
+    });
 
   if (filters?.categorySlug && filters.categorySlug !== "all") {
     courses = courses.filter((c) => c.categorySlug === filters.categorySlug);
@@ -279,12 +426,22 @@ export async function getPublicCourses(filters?: {
 }
 
 export async function getPublicCourseBySlug(slug: string): Promise<CourseRecord | null> {
-  if (isDatabaseConfigured() && prisma) {
-    const row = await prisma.course.findFirst({
-      where: { slug, isPublished: true },
-      include: { category: { select: { slug: true, name: true } } },
-    });
-    return row ? mapPrismaCourse(row) : null;
+  if (isDatabaseConfigured() && pool) {
+    const [rows] = await pool.execute<CourseRow[]>(
+      `SELECT
+        c.id, c.slug, c.title, c.short_summary, c.description, c.category_id,
+        cat.slug AS category_slug, cat.name AS category_name,
+        c.duration, c.mode, c.fee, c.level, c.badge,
+        c.outcomes, c.syllabus, c.faqs,
+        c.is_featured, c.is_published, c.sort_order,
+        c.created_at, c.updated_at
+      FROM courses c
+      INNER JOIN categories cat ON cat.id = c.category_id
+      WHERE c.slug = ? AND c.is_published = 1 AND cat.is_published = 1
+      LIMIT 1`,
+      [slug],
+    );
+    return rows[0] ? mapCourseRow(rows[0]) : null;
   }
 
   const store = readDevStore();
@@ -292,25 +449,15 @@ export async function getPublicCourseBySlug(slug: string): Promise<CourseRecord 
 }
 
 export async function getPublicPosts(): Promise<PostRecord[]> {
-  if (isDatabaseConfigured() && prisma) {
-    const rows = await prisma.post.findMany({
-      where: { isPublished: true },
-      orderBy: { publishedAt: "desc" },
-    });
-    return rows.map((r) => ({
-      id: r.id,
-      slug: r.slug,
-      title: r.title,
-      excerpt: r.excerpt,
-      content: r.content,
-      category: r.category,
-      authorName: r.authorName,
-      readTime: r.readTime,
-      isPublished: r.isPublished,
-      publishedAt: r.publishedAt.toISOString(),
-      createdAt: r.createdAt.toISOString(),
-      updatedAt: r.updatedAt.toISOString(),
-    }));
+  if (isDatabaseConfigured() && pool) {
+    const [rows] = await pool.execute<PostRow[]>(
+      `SELECT id, slug, title, excerpt, content, category, author_name, read_time,
+              is_published, published_at, created_at, updated_at
+       FROM posts
+       WHERE is_published = 1
+       ORDER BY published_at DESC`,
+    );
+    return rows.map(mapPostRow);
   }
 
   const store = readDevStore();
@@ -320,23 +467,16 @@ export async function getPublicPosts(): Promise<PostRecord[]> {
 }
 
 export async function getPublicPostBySlug(slug: string): Promise<PostRecord | null> {
-  if (isDatabaseConfigured() && prisma) {
-    const r = await prisma.post.findFirst({ where: { slug, isPublished: true } });
-    if (!r) return null;
-    return {
-      id: r.id,
-      slug: r.slug,
-      title: r.title,
-      excerpt: r.excerpt,
-      content: r.content,
-      category: r.category,
-      authorName: r.authorName,
-      readTime: r.readTime,
-      isPublished: r.isPublished,
-      publishedAt: r.publishedAt.toISOString(),
-      createdAt: r.createdAt.toISOString(),
-      updatedAt: r.updatedAt.toISOString(),
-    };
+  if (isDatabaseConfigured() && pool) {
+    const [rows] = await pool.execute<PostRow[]>(
+      `SELECT id, slug, title, excerpt, content, category, author_name, read_time,
+              is_published, published_at, created_at, updated_at
+       FROM posts
+       WHERE slug = ? AND is_published = 1
+       LIMIT 1`,
+      [slug],
+    );
+    return rows[0] ? mapPostRow(rows[0]) : null;
   }
 
   const store = readDevStore();
@@ -344,58 +484,43 @@ export async function getPublicPostBySlug(slug: string): Promise<PostRecord | nu
 }
 
 export async function getAdminOverviewData() {
-  if (isDatabaseConfigured() && prisma) {
-    const [categories, courses, enquiries, posts] = await Promise.all([
-      prisma.category.findMany({ orderBy: { order: "asc" } }),
-      prisma.course.findMany({
-        include: { category: { select: { slug: true, name: true } } },
-        orderBy: [{ category: { order: "asc" } }, { order: "asc" }],
-      }),
-      prisma.enquiry.findMany({ orderBy: { createdAt: "desc" } }),
-      prisma.post.findMany({ orderBy: { publishedAt: "desc" } }),
+  if (isDatabaseConfigured() && pool) {
+    const [[catRows], [courseRows], [enquiryRows], [postRows]] = await Promise.all([
+      pool.execute<CategoryRow[]>(
+        "SELECT id, slug, name, short_label, description, sort_order, is_published FROM categories ORDER BY sort_order ASC",
+      ),
+      pool.execute<CourseRow[]>(
+        `SELECT
+          c.id, c.slug, c.title, c.short_summary, c.description, c.category_id,
+          cat.slug AS category_slug, cat.name AS category_name,
+          c.duration, c.mode, c.fee, c.level, c.badge,
+          c.outcomes, c.syllabus, c.faqs,
+          c.is_featured, c.is_published, c.sort_order,
+          c.created_at, c.updated_at
+        FROM courses c
+        INNER JOIN categories cat ON cat.id = c.category_id
+        ORDER BY cat.sort_order ASC, c.sort_order ASC`,
+      ),
+      pool.execute<EnquiryRow[]>(
+        `SELECT id, name, mobile, email, city, course_id, course_name,
+                message, source_page, status, notes, created_at, updated_at
+         FROM enquiries
+         ORDER BY created_at DESC`,
+      ),
+      pool.execute<PostRow[]>(
+        `SELECT id, slug, title, excerpt, content, category, author_name, read_time,
+                is_published, published_at, created_at, updated_at
+         FROM posts
+         ORDER BY published_at DESC`,
+      ),
     ]);
 
     return {
       databaseConnected: true,
-      categories: categories.map((c) => ({
-        id: c.id,
-        slug: c.slug,
-        name: c.name,
-        shortLabel: c.shortLabel,
-        description: c.description,
-        order: c.order,
-        isPublished: c.isPublished,
-      })),
-      courses: courses.map(mapPrismaCourse),
-      enquiries: enquiries.map((e) => ({
-        id: e.id,
-        name: e.name,
-        mobile: e.mobile,
-        email: e.email,
-        city: e.city,
-        courseId: e.courseId,
-        courseName: e.courseName,
-        message: e.message,
-        sourcePage: e.sourcePage,
-        status: e.status as EnquiryStatusType,
-        notes: e.notes,
-        createdAt: e.createdAt.toISOString(),
-        updatedAt: e.updatedAt.toISOString(),
-      })),
-      posts: posts.map((r) => ({
-        id: r.id,
-        slug: r.slug,
-        title: r.title,
-        excerpt: r.excerpt,
-        content: r.content,
-        category: r.category,
-        authorName: r.authorName,
-        readTime: r.readTime,
-        isPublished: r.isPublished,
-        publishedAt: r.publishedAt.toISOString(),
-        createdAt: r.createdAt.toISOString(),
-        updatedAt: r.updatedAt.toISOString(),
-      })),
+      categories: catRows.map(mapCategoryRow),
+      courses: courseRows.map(mapCourseRow),
+      enquiries: enquiryRows.map(mapEnquiryRow),
+      posts: postRows.map(mapPostRow),
     };
   }
 
@@ -423,45 +548,43 @@ export async function createEnquiryRecord(input: {
   message: string | null;
   sourcePage: string | null;
 }): Promise<EnquiryRecord> {
-  if (isDatabaseConfigured() && prisma) {
+  if (isDatabaseConfigured() && pool) {
     let resolvedCourseId = input.courseId;
     if (resolvedCourseId) {
-      const existing = await prisma.course.findUnique({
-        where: { id: resolvedCourseId },
-        select: { id: true },
-      });
-      if (!existing) resolvedCourseId = null;
+      const [existing] = await pool.execute<RowDataPacket[]>(
+        "SELECT id FROM courses WHERE id = ? LIMIT 1",
+        [resolvedCourseId],
+      );
+      if (existing.length === 0) resolvedCourseId = null;
     }
 
-    const created = await prisma.enquiry.create({
-      data: {
-        name: input.name,
-        mobile: input.mobile,
-        email: input.email,
-        city: input.city,
-        courseId: resolvedCourseId,
-        courseName: input.courseName,
-        message: input.message,
-        sourcePage: input.sourcePage,
-        status: "NEW",
-      },
-    });
+    const id = createId("enq");
+    await pool.execute(
+      `INSERT INTO enquiries
+        (id, name, mobile, email, city, course_id, course_name, message, source_page, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'NEW')`,
+      [
+        id,
+        input.name,
+        input.mobile,
+        input.email,
+        input.city,
+        resolvedCourseId,
+        input.courseName,
+        input.message,
+        input.sourcePage,
+      ],
+    );
 
-    return {
-      id: created.id,
-      name: created.name,
-      mobile: created.mobile,
-      email: created.email,
-      city: created.city,
-      courseId: created.courseId,
-      courseName: created.courseName,
-      message: created.message,
-      sourcePage: created.sourcePage,
-      status: created.status as EnquiryStatusType,
-      notes: created.notes,
-      createdAt: created.createdAt.toISOString(),
-      updatedAt: created.updatedAt.toISOString(),
-    };
+    const [rows] = await pool.execute<EnquiryRow[]>(
+      `SELECT id, name, mobile, email, city, course_id, course_name,
+              message, source_page, status, notes, created_at, updated_at
+       FROM enquiries
+       WHERE id = ?
+       LIMIT 1`,
+      [id],
+    );
+    return mapEnquiryRow(rows[0]);
   }
 
   const store = readDevStore();
@@ -491,28 +614,27 @@ export async function updateEnquiryStatusRecord(
   status: EnquiryStatusType,
   notes: string | null,
 ): Promise<EnquiryRecord | null> {
-  if (isDatabaseConfigured() && prisma) {
-    const existing = await prisma.enquiry.findUnique({ where: { id } });
-    if (!existing) return null;
-    const updated = await prisma.enquiry.update({
-      where: { id },
-      data: { status, notes },
-    });
-    return {
-      id: updated.id,
-      name: updated.name,
-      mobile: updated.mobile,
-      email: updated.email,
-      city: updated.city,
-      courseId: updated.courseId,
-      courseName: updated.courseName,
-      message: updated.message,
-      sourcePage: updated.sourcePage,
-      status: updated.status as EnquiryStatusType,
-      notes: updated.notes,
-      createdAt: updated.createdAt.toISOString(),
-      updatedAt: updated.updatedAt.toISOString(),
-    };
+  if (isDatabaseConfigured() && pool) {
+    const [existing] = await pool.execute<RowDataPacket[]>(
+      "SELECT id FROM enquiries WHERE id = ? LIMIT 1",
+      [id],
+    );
+    if (existing.length === 0) return null;
+
+    await pool.execute(
+      "UPDATE enquiries SET status = ?, notes = ? WHERE id = ?",
+      [status, notes, id],
+    );
+
+    const [rows] = await pool.execute<EnquiryRow[]>(
+      `SELECT id, name, mobile, email, city, course_id, course_name,
+              message, source_page, status, notes, created_at, updated_at
+       FROM enquiries
+       WHERE id = ?
+       LIMIT 1`,
+      [id],
+    );
+    return rows[0] ? mapEnquiryRow(rows[0]) : null;
   }
 
   const store = readDevStore();
@@ -526,6 +648,25 @@ export async function updateEnquiryStatusRecord(
   };
   writeDevStore(store);
   return store.enquiries[idx];
+}
+
+async function fetchCourseById(id: string): Promise<CourseRecord | null> {
+  if (!pool) return null;
+  const [rows] = await pool.execute<CourseRow[]>(
+    `SELECT
+      c.id, c.slug, c.title, c.short_summary, c.description, c.category_id,
+      cat.slug AS category_slug, cat.name AS category_name,
+      c.duration, c.mode, c.fee, c.level, c.badge,
+      c.outcomes, c.syllabus, c.faqs,
+      c.is_featured, c.is_published, c.sort_order,
+      c.created_at, c.updated_at
+    FROM courses c
+    INNER JOIN categories cat ON cat.id = c.category_id
+    WHERE c.id = ?
+    LIMIT 1`,
+    [id],
+  );
+  return rows[0] ? mapCourseRow(rows[0]) : null;
 }
 
 export async function upsertCourseRecord(data: {
@@ -547,37 +688,75 @@ export async function upsertCourseRecord(data: {
   isPublished: boolean;
   order: number;
 }): Promise<CourseRecord> {
-  if (isDatabaseConfigured() && prisma) {
-    const payload = {
-      title: data.title,
-      slug: data.slug,
-      categoryId: data.categoryId,
-      shortSummary: data.shortSummary,
-      description: data.description,
-      duration: data.duration,
-      mode: data.mode,
-      fee: data.fee,
-      level: data.level,
-      badge: data.badge,
-      outcomes: data.outcomes as unknown as Prisma.InputJsonValue,
-      syllabus: data.syllabus as unknown as Prisma.InputJsonValue,
-      faqs: data.faqs as unknown as Prisma.InputJsonValue,
-      isFeatured: data.isFeatured,
-      isPublished: data.isPublished,
-      order: data.order,
-    };
+  if (isDatabaseConfigured() && pool) {
+    const outcomesJson = JSON.stringify(data.outcomes);
+    const syllabusJson = JSON.stringify(data.syllabus);
+    const faqsJson = JSON.stringify(data.faqs);
 
-    const row = data.id
-      ? await prisma.course.update({
-          where: { id: data.id },
-          data: payload,
-          include: { category: { select: { slug: true, name: true } } },
-        })
-      : await prisma.course.create({
-          data: payload,
-          include: { category: { select: { slug: true, name: true } } },
-        });
-    return mapPrismaCourse(row);
+    if (data.id) {
+      await pool.execute(
+        `UPDATE courses SET
+          title = ?, slug = ?, category_id = ?, short_summary = ?, description = ?,
+          duration = ?, mode = ?, fee = ?, level = ?, badge = ?,
+          outcomes = ?, syllabus = ?, faqs = ?,
+          is_featured = ?, is_published = ?, sort_order = ?
+         WHERE id = ?`,
+        [
+          data.title,
+          data.slug,
+          data.categoryId,
+          data.shortSummary,
+          data.description,
+          data.duration,
+          data.mode,
+          data.fee,
+          data.level,
+          data.badge,
+          outcomesJson,
+          syllabusJson,
+          faqsJson,
+          data.isFeatured ? 1 : 0,
+          data.isPublished ? 1 : 0,
+          data.order,
+          data.id,
+        ],
+      );
+      const updated = await fetchCourseById(data.id);
+      if (!updated) throw new Error("Course not found");
+      return updated;
+    }
+
+    const id = createId("crs");
+    await pool.execute(
+      `INSERT INTO courses
+        (id, title, slug, category_id, short_summary, description,
+         duration, mode, fee, level, badge,
+         outcomes, syllabus, faqs,
+         is_featured, is_published, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        data.title,
+        data.slug,
+        data.categoryId,
+        data.shortSummary,
+        data.description,
+        data.duration,
+        data.mode,
+        data.fee,
+        data.level,
+        data.badge,
+        outcomesJson,
+        syllabusJson,
+        faqsJson,
+        data.isFeatured ? 1 : 0,
+        data.isPublished ? 1 : 0,
+        data.order,
+      ],
+    );
+    const created = await fetchCourseById(id);
+    if (!created) throw new Error("Failed to read created course");
+    return created;
   }
 
   const store = readDevStore();
@@ -645,15 +824,14 @@ export async function toggleCoursePublishedRecord(
   id: string,
   isPublished: boolean,
 ): Promise<CourseRecord | null> {
-  if (isDatabaseConfigured() && prisma) {
-    const existing = await prisma.course.findUnique({ where: { id } });
+  if (isDatabaseConfigured() && pool) {
+    const existing = await fetchCourseById(id);
     if (!existing) return null;
-    const row = await prisma.course.update({
-      where: { id },
-      data: { isPublished },
-      include: { category: { select: { slug: true, name: true } } },
-    });
-    return mapPrismaCourse(row);
+    await pool.execute(
+      "UPDATE courses SET is_published = ? WHERE id = ?",
+      [isPublished ? 1 : 0, id],
+    );
+    return fetchCourseById(id);
   }
 
   const store = readDevStore();
@@ -679,47 +857,60 @@ export async function upsertPostRecord(data: {
   readTime: string;
   isPublished: boolean;
 }): Promise<PostRecord> {
-  if (isDatabaseConfigured() && prisma) {
-    const row = data.id
-      ? await prisma.post.update({
-          where: { id: data.id },
-          data: {
-            title: data.title,
-            slug: data.slug,
-            excerpt: data.excerpt,
-            content: data.content,
-            category: data.category,
-            authorName: data.authorName,
-            readTime: data.readTime,
-            isPublished: data.isPublished,
-          },
-        })
-      : await prisma.post.create({
-          data: {
-            title: data.title,
-            slug: data.slug,
-            excerpt: data.excerpt,
-            content: data.content,
-            category: data.category,
-            authorName: data.authorName,
-            readTime: data.readTime,
-            isPublished: data.isPublished,
-          },
-        });
-    return {
-      id: row.id,
-      slug: row.slug,
-      title: row.title,
-      excerpt: row.excerpt,
-      content: row.content,
-      category: row.category,
-      authorName: row.authorName,
-      readTime: row.readTime,
-      isPublished: row.isPublished,
-      publishedAt: row.publishedAt.toISOString(),
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString(),
-    };
+  if (isDatabaseConfigured() && pool) {
+    if (data.id) {
+      await pool.execute(
+        `UPDATE posts SET
+          title = ?, slug = ?, excerpt = ?, content = ?,
+          category = ?, author_name = ?, read_time = ?, is_published = ?
+         WHERE id = ?`,
+        [
+          data.title,
+          data.slug,
+          data.excerpt,
+          data.content,
+          data.category,
+          data.authorName,
+          data.readTime,
+          data.isPublished ? 1 : 0,
+          data.id,
+        ],
+      );
+      const [rows] = await pool.execute<PostRow[]>(
+        `SELECT id, slug, title, excerpt, content, category, author_name, read_time,
+                is_published, published_at, created_at, updated_at
+         FROM posts WHERE id = ? LIMIT 1`,
+        [data.id],
+      );
+      if (!rows[0]) throw new Error("Post not found");
+      return mapPostRow(rows[0]);
+    }
+
+    const id = createId("post");
+    await pool.execute(
+      `INSERT INTO posts
+        (id, title, slug, excerpt, content, category, author_name, read_time, is_published)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        data.title,
+        data.slug,
+        data.excerpt,
+        data.content,
+        data.category,
+        data.authorName,
+        data.readTime,
+        data.isPublished ? 1 : 0,
+      ],
+    );
+    const [rows] = await pool.execute<PostRow[]>(
+      `SELECT id, slug, title, excerpt, content, category, author_name, read_time,
+              is_published, published_at, created_at, updated_at
+       FROM posts WHERE id = ? LIMIT 1`,
+      [id],
+    );
+    if (!rows[0]) throw new Error("Failed to read created post");
+    return mapPostRow(rows[0]);
   }
 
   const store = readDevStore();
