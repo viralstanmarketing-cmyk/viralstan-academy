@@ -26,6 +26,11 @@ export const metadata: Metadata = {
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
+  icons: {
+    icon: [{ url: "/assests/favicon.png", type: "image/png" }],
+    shortcut: ["/assests/favicon.png"],
+    apple: [{ url: "/assests/favicon.png", type: "image/png" }],
+  },
   alternates: {
     canonical: "/",
   },
