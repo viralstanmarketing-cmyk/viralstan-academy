@@ -25,7 +25,10 @@ const MODE_LABELS = {
 
 export async function generateStaticParams() {
   const courses = await getPublicCourses();
-  return courses.map((course) => ({ slug: course.slug }));
+  const params = courses.map((course) => ({ slug: course.slug }));
+  // Next.js 16 (Cache Components) fails the build on an empty array, e.g. when the
+  // API is unreachable at build time. Unknown slugs still resolve to notFound().
+  return params.length > 0 ? params : [{ slug: "__placeholder__" }];
 }
 
 export async function generateMetadata(props: {
