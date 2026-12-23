@@ -32,6 +32,12 @@ export default async function BlogPage() {
           </p>
         </div>
 
+        {posts.length === 0 && (
+          <p className="mt-10 rounded-2xl border border-[#D8E0FB] bg-white p-8 text-center text-[#475569]">
+            New articles are coming soon. Check back shortly.
+          </p>
+        )}
+
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
             <article

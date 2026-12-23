@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { seedCategories, seedCourses, seedPosts } from "@/lib/seed-data";
+import { seedCategories, seedCourses } from "@/lib/seed-data";
 import type {
   AdminOverviewResponse,
   AdminUserSession,
@@ -60,14 +60,6 @@ function getFallbackCourses(): CourseRecord[] {
       updatedAt: "2026-12-22T00:00:00.000Z",
     };
   });
-}
-
-function getFallbackPosts(): PostRecord[] {
-  return seedPosts.map((p) => ({
-    ...p,
-    createdAt: p.publishedAt,
-    updatedAt: p.publishedAt,
-  }));
 }
 
 export async function getPublicCategories(): Promise<CategoryRecord[]> {
@@ -160,7 +152,7 @@ export async function getPublicPosts(): Promise<PostRecord[]> {
     const data = (await res.json()) as { posts: PostRecord[] };
     return data.posts;
   } catch {
-    return getFallbackPosts();
+    return [];
   }
 }
 
@@ -178,7 +170,7 @@ export async function getPublicPostBySlug(slug: string): Promise<PostRecord | nu
     const data = (await res.json()) as { post: PostRecord };
     return data.post;
   } catch {
-    return getFallbackPosts().find((p) => p.slug === slug) ?? null;
+    return null;
   }
 }
 
