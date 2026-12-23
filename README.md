@@ -154,6 +154,6 @@ npm start
 - `POST /api/auth/logout` — Clears admin session cookie
 - `GET /api/auth/me` — Returns authenticated admin user
 - `GET /api/admin/overview` — Protected admin dashboard payload
-- `POST /api/admin/courses` & `PATCH /api/admin/courses/:id` — Create, edit, or hide/publish courses
+- `POST /api/admin/courses`, `PATCH /api/admin/courses/:id`, & `DELETE /api/admin/courses/:id` — Create, edit, hide/publish, or delete courses
 - `PATCH /api/admin/enquiries/:id` — Update enquiry status (`NEW`, `CONTACTED`, `ENROLLED`) & notes
-- `POST /api/admin/posts` & `PATCH /api/admin/posts/:id` — Create or edit blog posts
+- `POST /api/admin/posts`, `PATCH /api/admin/posts/:id`, & `DELETE /api/admin/posts/:id` — Create, edit, or delete blog posts

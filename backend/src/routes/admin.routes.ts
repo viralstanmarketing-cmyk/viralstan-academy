@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
 import {
+  deleteCourseRecord,
+  deletePostRecord,
   getAdminOverviewData,
   toggleCoursePublishedRecord,
   updateEnquiryStatusRecord,
@@ -94,6 +96,21 @@ adminRouter.patch("/courses/:id", async (req, res) => {
   }
 });
 
+adminRouter.delete("/courses/:id", async (req, res) => {
+  const id = String(req.params.id);
+  try {
+    const deleted = await deleteCourseRecord(id);
+    if (!deleted) {
+      res.status(404).json({ error: "Course not found" });
+      return;
+    }
+    res.json({ ok: true, id });
+  } catch (err) {
+    console.error("Delete course error:", err);
+    res.status(400).json({ error: "Unable to delete course." });
+  }
+});
+
 adminRouter.get("/enquiries", async (_req, res) => {
   const overview = await getAdminOverviewData();
   res.json({ enquiries: overview.enquiries });
@@ -159,5 +176,20 @@ adminRouter.patch("/posts/:id", async (req, res) => {
   } catch (err) {
     console.error("Update post error:", err);
     res.status(400).json({ error: "Unable to update post." });
+  }
+});
+
+adminRouter.delete("/posts/:id", async (req, res) => {
+  const id = String(req.params.id);
+  try {
+    const deleted = await deletePostRecord(id);
+    if (!deleted) {
+      res.status(404).json({ error: "Post not found" });
+      return;
+    }
+    res.json({ ok: true, id });
+  } catch (err) {
+    console.error("Delete post error:", err);
+    res.status(400).json({ error: "Unable to delete post." });
   }
 });

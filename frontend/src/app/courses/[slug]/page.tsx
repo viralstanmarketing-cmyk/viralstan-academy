@@ -27,7 +27,7 @@ export async function generateStaticParams() {
   const courses = await getPublicCourses();
   const params = courses.map((course) => ({ slug: course.slug }));
   // Next.js 16 (Cache Components) fails the build on an empty array, e.g. when the
-  // API is unreachable at build time. Unknown slugs still resolve to notFound().
+  // API is unreachable at build time or no courses exist yet. Unknown slugs resolve to notFound().
   return params.length > 0 ? params : [{ slug: "__placeholder__" }];
 }
 

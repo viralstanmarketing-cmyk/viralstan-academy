@@ -15,6 +15,7 @@ import {
   PhoneCall,
   Plus,
   Search,
+  Trash2,
   Users,
   X,
 } from "lucide-react";
@@ -112,6 +113,14 @@ export function AdminDashboardClient({
   const [pContent, setPContent] = useState("");
   const [pPublished, setPPublished] = useState(true);
   const [savingPost, setSavingPost] = useState(false);
+
+  // Delete confirmation modal state
+  const [deleteTarget, setDeleteTarget] = useState<{
+    kind: "course" | "post";
+    id: string;
+    title: string;
+  } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   function notify(msg: string) {
     setToast(msg);
@@ -376,6 +385,38 @@ export function AdminDashboardClient({
     }
   }
 
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const endpoint =
+        deleteTarget.kind === "course"
+          ? `${getPublicApiUrl()}/api/admin/courses/${deleteTarget.id}`
+          : `${getPublicApiUrl()}/api/admin/posts/${deleteTarget.id}`;
+
+      const res = await fetch(endpoint, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        notify(data.error || `Unable to delete ${deleteTarget.kind}.`);
+        return;
+      }
+
+      if (deleteTarget.kind === "course") {
+        setCourses((prev) => prev.filter((c) => c.id !== deleteTarget.id));
+        notify("Course deleted.");
+      } else {
+        setPosts((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+        notify("Blog post deleted.");
+      }
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const enquiryCounts = {
     all: enquiries.length,
     NEW: enquiries.filter((e) => e.status === "NEW").length,
@@ -392,7 +433,7 @@ export function AdminDashboardClient({
             <BrandLogo href="/admin" />
             <span className="hidden rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-3 py-1 text-xs font-semibold text-[#475569] sm:inline-flex items-center gap-1.5">
               <Database className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
-              {databaseConnected ? "PostgreSQL Connected" : "Local Dev Store"}
+              {databaseConnected ? "MySQL Connected" : "Local Dev Store"}
             </span>
           </div>
 
@@ -764,6 +805,20 @@ export function AdminDashboardClient({
                               <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                               Edit
                             </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeleteTarget({
+                                  kind: "course",
+                                  id: course.id,
+                                  title: course.title,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              Delete
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -820,14 +875,30 @@ export function AdminDashboardClient({
                     <span>
                       {post.authorName} &bull; {post.readTime}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => openEditPostModal(post)}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#E9EEFF] px-3.5 py-1.5 font-semibold text-[#2546F0]"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                      Edit Post
-                    </button>
+                    <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditPostModal(post)}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#E9EEFF] px-3.5 py-1.5 font-semibold text-[#2546F0] hover:bg-[#D8E0FB]"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Edit Post
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteTarget({
+                            kind: "post",
+                            id: post.id,
+                            title: post.title,
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 font-semibold text-rose-700 hover:bg-rose-100"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -1186,6 +1257,61 @@ export function AdminDashboardClient({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE CONFIRMATION MODAL */}
+      {deleteTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Confirm delete ${deleteTarget.kind}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+        >
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="font-display text-xl font-bold text-[#0F172A]">
+                  Delete {deleteTarget.kind === "course" ? "Course" : "Blog Post"}?
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                  Are you sure you want to permanently delete{" "}
+                  <strong className="text-[#0F172A]">{deleteTarget.title}</strong>?
+                  {deleteTarget.kind === "course"
+                    ? " Existing student enquiries will be kept."
+                    : " This action cannot be undone."}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                aria-label="Close delete confirmation"
+                className="rounded-full p-1.5 text-slate-500 hover:bg-[#F4F6FF]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-full border border-[#D8E0FB] px-5 py-2.5 text-sm font-semibold text-[#0F172A] hover:bg-[#F4F6FF]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={confirmDelete}
+                className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                {deleting ? "Deleting..." : "Yes, Delete"}
+              </button>
+            </div>
           </div>
         </div>
       )}

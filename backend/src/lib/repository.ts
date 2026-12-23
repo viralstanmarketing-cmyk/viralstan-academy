@@ -945,3 +945,41 @@ export async function upsertPostRecord(data: {
   writeDevStore(store);
   return created;
 }
+
+export async function deleteCourseRecord(id: string): Promise<boolean> {
+  if (isDatabaseConfigured() && pool) {
+    const [existing] = await pool.execute<RowDataPacket[]>(
+      "SELECT id FROM courses WHERE id = ? LIMIT 1",
+      [id],
+    );
+    if (existing.length === 0) return false;
+    await pool.execute("DELETE FROM courses WHERE id = ?", [id]);
+    return true;
+  }
+
+  const store = readDevStore();
+  const prevLen = store.courses.length;
+  store.courses = store.courses.filter((c) => c.id !== id);
+  if (store.courses.length === prevLen) return false;
+  writeDevStore(store);
+  return true;
+}
+
+export async function deletePostRecord(id: string): Promise<boolean> {
+  if (isDatabaseConfigured() && pool) {
+    const [existing] = await pool.execute<RowDataPacket[]>(
+      "SELECT id FROM posts WHERE id = ? LIMIT 1",
+      [id],
+    );
+    if (existing.length === 0) return false;
+    await pool.execute("DELETE FROM posts WHERE id = ?", [id]);
+    return true;
+  }
+
+  const store = readDevStore();
+  const prevLen = store.posts.length;
+  store.posts = store.posts.filter((p) => p.id !== id);
+  if (store.posts.length === prevLen) return false;
+  writeDevStore(store);
+  return true;
+}
