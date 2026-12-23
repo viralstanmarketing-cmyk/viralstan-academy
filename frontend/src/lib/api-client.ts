@@ -1,5 +1,4 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { seedCategories, seedCourses } from "@/lib/seed-data";
 import type {
   AdminOverviewResponse,
   AdminUserSession,
@@ -28,43 +27,9 @@ export function getServerBackendUrl(): string {
   ).replace(/\/+$/, "");
 }
 
-function getFallbackCategories(): CategoryRecord[] {
-  return [...seedCategories].sort((a, b) => a.order - b.order);
-}
-
-function getFallbackCourses(): CourseRecord[] {
-  const catBySlug = new Map(seedCategories.map((c) => [c.slug, c]));
-  return seedCourses.map((c) => {
-    const cat = catBySlug.get(c.categorySlug)!;
-    return {
-      id: c.id,
-      slug: c.slug,
-      title: c.title,
-      shortSummary: c.shortSummary,
-      description: c.description,
-      categoryId: cat.id,
-      categorySlug: cat.slug,
-      categoryName: cat.name,
-      duration: c.duration,
-      mode: c.mode,
-      fee: c.fee,
-      level: c.level,
-      badge: c.badge,
-      outcomes: c.outcomes,
-      syllabus: c.syllabus,
-      faqs: c.faqs,
-      isFeatured: c.isFeatured,
-      isPublished: c.isPublished,
-      order: c.order,
-      createdAt: "2026-12-22T00:00:00.000Z",
-      updatedAt: "2026-12-22T00:00:00.000Z",
-    };
-  });
-}
-
 export async function getPublicCategories(): Promise<CategoryRecord[]> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
   cacheTag("catalog");
 
   try {
@@ -73,7 +38,7 @@ export async function getPublicCategories(): Promise<CategoryRecord[]> {
     const data = (await res.json()) as { categories: CategoryRecord[] };
     return data.categories;
   } catch {
-    return getFallbackCategories();
+    return [];
   }
 }
 
@@ -83,7 +48,7 @@ export async function getPublicCourses(filters?: {
   featuredOnly?: boolean;
 }): Promise<CourseRecord[]> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
   cacheTag("catalog");
 
   try {
@@ -103,29 +68,13 @@ export async function getPublicCourses(filters?: {
     const data = (await res.json()) as { courses: CourseRecord[] };
     return data.courses;
   } catch {
-    let courses = getFallbackCourses();
-    if (filters?.categorySlug && filters.categorySlug !== "all") {
-      courses = courses.filter((c) => c.categorySlug === filters.categorySlug);
-    }
-    if (filters?.featuredOnly) {
-      courses = courses.filter((c) => c.isFeatured);
-    }
-    if (filters?.query?.trim()) {
-      const q = filters.query.trim().toLowerCase();
-      courses = courses.filter(
-        (c) =>
-          c.title.toLowerCase().includes(q) ||
-          c.shortSummary.toLowerCase().includes(q) ||
-          c.categoryName.toLowerCase().includes(q),
-      );
-    }
-    return courses;
+    return [];
   }
 }
 
 export async function getPublicCourseBySlug(slug: string): Promise<CourseRecord | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
   cacheTag("catalog");
 
   try {
@@ -137,13 +86,13 @@ export async function getPublicCourseBySlug(slug: string): Promise<CourseRecord 
     const data = (await res.json()) as { course: CourseRecord };
     return data.course;
   } catch {
-    return getFallbackCourses().find((c) => c.slug === slug) ?? null;
+    return null;
   }
 }
 
 export async function getPublicPosts(): Promise<PostRecord[]> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
   cacheTag("posts");
 
   try {
@@ -158,7 +107,7 @@ export async function getPublicPosts(): Promise<PostRecord[]> {
 
 export async function getPublicPostBySlug(slug: string): Promise<PostRecord | null> {
   "use cache";
-  cacheLife("minutes");
+  cacheLife({ stale: 30, revalidate: 30, expire: 300 });
   cacheTag("posts");
 
   try {

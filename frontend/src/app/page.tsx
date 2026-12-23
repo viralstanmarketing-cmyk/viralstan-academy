@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -7,11 +8,11 @@ import {
   Clock,
   GraduationCap,
   Laptop,
-  MessageCircle,
   PhoneCall,
   Sparkles,
   Users,
 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { HomeHeroAndStrip } from "@/components/HomeHeroAndStrip";
 import { TestimonialSlider } from "@/components/TestimonialSlider";
@@ -21,7 +22,15 @@ import { HomeReferenceBlocks } from "@/components/HomeReferenceBlocks";
 import { getPublicCategories, getPublicCourses } from "@/lib/api-client";
 import { getWhatsAppUrl, siteConfig } from "@/lib/site-config";
 
-export default async function HomePage() {
+export default function HomePage() {
+  return (
+    <Suspense fallback={<div className="home-page min-h-screen" aria-busy="true" />}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+async function HomeContent() {
   const [categories, allCourses] = await Promise.all([
     getPublicCategories(),
     getPublicCourses(),
@@ -377,7 +386,7 @@ export default async function HomePage() {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
               >
-                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <WhatsAppIcon className="h-5 w-5" />
                 WhatsApp Us
               </a>
             </div>
