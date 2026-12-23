@@ -29,7 +29,7 @@ export function Navbar() {
       <div className="relative mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between rounded-[1.65rem] border border-white/80 bg-white/55 px-3 shadow-[0_12px_40px_rgba(37,70,240,0.10),inset_0_1px_0_rgba(255,255,255,0.95)] backdrop-blur-2xl sm:px-5">
         <BrandLogo />
 
-        <nav className="hidden items-center gap-1 rounded-full border border-white/70 bg-white/25 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] md:flex" aria-label="Main navigation">
+        <nav className="hidden items-center gap-1 rounded-full border border-white/70 bg-white/25 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] lg:flex" aria-label="Main navigation">
           {navLinks.map((item) => {
             const active =
               item.href === "/"
@@ -39,7 +39,7 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                className={`rounded-full px-3 py-2 text-sm font-medium transition-colors xl:px-4 ${
                   active
                     ? "bg-white/80 text-[#2546F0] shadow-[0_4px_16px_rgba(37,70,240,0.10),inset_0_1px_0_white]"
                     : "text-[#334155] hover:bg-white/60 hover:text-[#0F172A]"
@@ -51,19 +51,19 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           <a
             href={getWhatsAppUrl()}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/55 px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-[inset_0_1px_0_white] transition hover:bg-white/85 hover:text-[#2546F0]"
+            className="hidden items-center gap-1.5 rounded-full border border-white/80 xl:inline-flex bg-white/55 px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-[inset_0_1px_0_white] transition hover:bg-white/85 hover:text-[#2546F0]"
           >
             <MessageCircle className="h-4 w-4 text-emerald-600" aria-hidden="true" />
             WhatsApp
           </a>
           <Link
             href="/contact#enquiry-form"
-            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-gradient-to-br from-[#4965ff] via-[#2546F0] to-[#1935c9] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(37,70,240,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_24px_rgba(37,70,240,0.32)]"
+            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-gradient-to-br from-[#4965ff] via-[#2546F0] to-[#1935c9] whitespace-nowrap px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(37,70,240,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_24px_rgba(37,70,240,0.32)]"
           >
             Enquire Now
           </Link>
@@ -72,7 +72,7 @@ export function Navbar() {
         <button
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/80 bg-white/55 text-[#0F172A] shadow-[inset_0_1px_0_white] md:hidden"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/80 bg-white/55 text-[#0F172A] shadow-[inset_0_1px_0_white] lg:hidden"
           aria-expanded={mobileOpen}
           aria-controls="mobile-nav-drawer"
           aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
@@ -89,7 +89,7 @@ export function Navbar() {
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.2 }}
-            className="mt-2 overflow-hidden rounded-[1.35rem] border border-white/80 bg-white/70 shadow-[0_12px_30px_rgba(37,70,240,0.10),inset_0_1px_0_white] backdrop-blur-2xl md:hidden"
+            className="absolute inset-x-3 top-full mt-2 overflow-hidden rounded-[1.35rem] sm:inset-x-5 border border-white/80 bg-white/70 shadow-[0_12px_30px_rgba(37,70,240,0.10),inset_0_1px_0_white] backdrop-blur-2xl lg:hidden"
           >
             <nav className="flex flex-col gap-1 px-4 py-4" aria-label="Mobile navigation">
               {navLinks.map((item) => {

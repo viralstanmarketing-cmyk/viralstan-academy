@@ -15,6 +15,9 @@ import {
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { HomeHeroAndStrip } from "@/components/HomeHeroAndStrip";
 import { TestimonialSlider } from "@/components/TestimonialSlider";
+import { HomeEffects } from "@/components/HomeEffects";
+import { HomeResults } from "@/components/HomeResults";
+import { HomeReferenceBlocks } from "@/components/HomeReferenceBlocks";
 import { getPublicCategories, getPublicCourses } from "@/lib/api-client";
 import { getWhatsAppUrl, siteConfig } from "@/lib/site-config";
 
@@ -28,22 +31,28 @@ export default async function HomePage() {
   const courseOptions = allCourses.map((c) => ({ id: c.id, title: c.title }));
 
   return (
-    <div>
+    <div className="home-page">
+      <HomeEffects />
       {/* Hero + Scrolling Highlights Strip (GSAP) */}
       <HomeHeroAndStrip
         totalCoursesCount={allCourses.length}
         categoriesCount={categories.length}
       />
 
+      <HomeResults totalCoursesCount={allCourses.length} categoriesCount={categories.length} />
+
+      <HomeReferenceBlocks courses={courseOptions} />
+
       {/* About Academy Section */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <section>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2546F0]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] lg-gradient-text">
               About Viralstan Academy
             </p>
             <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl">
-              Built to turn learners into confident digital practitioners.
+              Built to turn learners into confident <span className="accent-serif">digital practitioners.</span>
             </h2>
             <p className="mt-4 text-base leading-relaxed text-[#475569]">
               Viralstan Academy delivers structured, hands-on training backed by active industry
@@ -62,7 +71,7 @@ export default async function HomePage() {
               ].map((audience) => (
                 <span
                   key={audience}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D8E0FB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1E293B]"
+                  className="inline-flex items-center gap-1.5 glass-pill rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#1E293B]"
                 >
                   <Users className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
                   {audience}
@@ -82,8 +91,8 @@ export default async function HomePage() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:col-span-6">
-            <div className="rounded-3xl border border-[#D8E0FB] bg-white p-6">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E9EEFF] text-[#2546F0]">
+            <div className="rounded-3xl p-6">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff2d75]/15 via-[#8b5cf6]/20 to-[#22d3ee]/25 text-[#6d3df0] ring-1 ring-white/80">
                 <Laptop className="h-5 w-5" aria-hidden="true" />
               </span>
               <h3 className="mt-4 font-display text-lg font-bold text-[#0F172A]">
@@ -95,8 +104,8 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-3xl border border-[#D8E0FB] bg-white p-6">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E9EEFF] text-[#2546F0]">
+            <div className="rounded-3xl p-6">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff2d75]/15 via-[#8b5cf6]/20 to-[#22d3ee]/25 text-[#6d3df0] ring-1 ring-white/80">
                 <Sparkles className="h-5 w-5" aria-hidden="true" />
               </span>
               <h3 className="mt-4 font-display text-lg font-bold text-[#0F172A]">
@@ -108,8 +117,8 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-3xl border border-[#D8E0FB] bg-white p-6">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E9EEFF] text-[#2546F0]">
+            <div className="rounded-3xl p-6">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff2d75]/15 via-[#8b5cf6]/20 to-[#22d3ee]/25 text-[#6d3df0] ring-1 ring-white/80">
                 <Briefcase className="h-5 w-5" aria-hidden="true" />
               </span>
               <h3 className="mt-4 font-display text-lg font-bold text-[#0F172A]">
@@ -121,8 +130,8 @@ export default async function HomePage() {
               </p>
             </div>
 
-            <div className="rounded-3xl border border-[#D8E0FB] bg-white p-6">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E9EEFF] text-[#2546F0]">
+            <div className="rounded-3xl p-6">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff2d75]/15 via-[#8b5cf6]/20 to-[#22d3ee]/25 text-[#6d3df0] ring-1 ring-white/80">
                 <GraduationCap className="h-5 w-5" aria-hidden="true" />
               </span>
               <h3 className="mt-4 font-display text-lg font-bold text-[#0F172A]">
@@ -135,10 +144,11 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
+      </div>
       </section>
 
       {/* Numbered Course Category Cards (01..05) */}
-      <section className="border-y border-[#D8E0FB] bg-white py-16 lg:py-20">
+      <section className="py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
@@ -146,26 +156,26 @@ export default async function HomePage() {
                 Course Categories
               </p>
               <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl">
-                Five focused pathways to match your goal.
+                Five focused pathways to <span className="accent-serif">match your goal.</span>
               </h2>
             </div>
             <Link
               href="/courses"
-              className="inline-flex items-center gap-2 rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-5 py-2.5 text-sm font-semibold text-[#0F172A] transition hover:border-[#2546F0] hover:text-[#2546F0]"
+              className="inline-flex items-center gap-2 glass-pill rounded-full px-5 py-2.5 text-sm font-semibold text-[#0F172A] transition hover:border-[#2546F0] hover:text-[#2546F0]"
             >
               Browse All Courses
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {categories.map((cat) => {
+          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-6">
+            {categories.map((cat, catIndex) => {
               const count = allCourses.filter((c) => c.categorySlug === cat.slug).length;
               return (
                 <Link
                   key={cat.id}
                   href={`/courses?category=${cat.slug}`}
-                  className="group flex flex-col justify-between rounded-3xl border border-[#D8E0FB] bg-[#F4F6FF]/65 p-7 transition hover:-translate-y-1 hover:border-[#2546F0]/50 hover:bg-white hover:shadow-lg"
+                  className={`group flex flex-col justify-between rounded-3xl p-7 lg:col-span-2 ${categories.length % 3 !== 0 && catIndex >= categories.length - (categories.length % 3) ? "lg:col-span-3" : ""}`}
                 >
                   <div>
                     <span className="inline-block rounded-full bg-[#E9EEFF] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#2546F0]">
@@ -197,14 +207,15 @@ export default async function HomePage() {
       </section>
 
       {/* Featured Courses Preview */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <section>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2546F0]">
               Popular Picks
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl">
-              Featured courses &amp; flagship programs
+              Featured courses &amp; <span className="accent-serif">flagship programs</span>
             </h2>
           </div>
           <Link
@@ -220,7 +231,7 @@ export default async function HomePage() {
           {featuredCourses.map((course) => (
             <article
               key={course.id}
-              className="flex flex-col justify-between rounded-3xl border border-[#D8E0FB] bg-white p-6 shadow-xs transition hover:border-[#2546F0]/40 hover:shadow-md"
+              className="flex flex-col justify-between rounded-3xl p-6 shadow-xs transition hover:border-[#2546F0]/40 hover:shadow-md"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -260,17 +271,18 @@ export default async function HomePage() {
             </article>
           ))}
         </div>
+      </div>
       </section>
 
       {/* Student Work Showcase */}
-      <section className="border-y border-[#D8E0FB] bg-white py-16 lg:py-20">
+      <section className="py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2546F0]">
               Student Work &amp; Labs
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl">
-              Real deliverables built inside every cohort.
+              Real deliverables built inside <span className="accent-serif">every cohort.</span>
             </h2>
             <p className="mt-3 text-base text-[#475569]">
               Every learner completes guided practical assignments reviewed by trainers—so your
@@ -282,7 +294,7 @@ export default async function HomePage() {
             {siteConfig.studentWork.map((work) => (
               <div
                 key={work.id}
-                className="flex flex-col justify-between rounded-3xl border border-[#D8E0FB] bg-[#F4F6FF]/70 p-6"
+                className="flex flex-col justify-between rounded-3xl p-6"
               >
                 <div>
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2546F0]">
@@ -304,46 +316,48 @@ export default async function HomePage() {
       </section>
 
       {/* Testimonial Slider (Framer Motion) */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+      <section>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-8 max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2546F0]">
             Learner Stories
           </p>
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl">
-            Hear from Viralstan Academy students
+            Hear from <span className="accent-serif">Viralstan Academy</span> students
           </h2>
         </div>
 
         <TestimonialSlider items={siteConfig.testimonials} />
+      </div>
       </section>
 
       {/* Strong Closing Call To Action + Enquiry Form */}
       <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-        <div className="grid gap-10 rounded-[2rem] border border-[#1E293B] bg-[#0B1120] p-6 text-white shadow-xl sm:p-10 lg:grid-cols-12 lg:p-12">
+        <div className="relative grid gap-10 overflow-hidden glass-card rounded-[2rem] p-6 text-[#0F172A] shadow-[0_24px_70px_rgba(67,76,180,0.16)] sm:p-10 lg:grid-cols-12 lg:p-12">
           <div className="flex flex-col justify-between lg:col-span-5">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-sky-300">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#C8D3FF] bg-white/75 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#2546F0]">
                 Admissions Open
               </span>
-              <h2 className="mt-5 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                Ready to start your next skill track?
+                <h2 className="mt-5 font-display text-3xl font-bold tracking-tight text-[#0B1120] sm:text-4xl">
+                Ready to start your <span className="accent-serif">next skill track?</span>
               </h2>
-              <p className="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">
+              <p className="mt-4 text-sm leading-relaxed text-[#475569] sm:text-base">
                 Get complete batch schedules, syllabus PDFs, fee details, and personalized guidance
                 on whether online live or classroom batches suit you best.
               </p>
 
-              <ul className="mt-6 space-y-2.5 text-sm text-slate-200">
+              <ul className="mt-6 space-y-2.5 text-sm text-[#334155]">
                 <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-sky-400" aria-hidden="true" />
+                  <CheckCircle2 className="h-4 w-4 text-[#2546F0]" aria-hidden="true" />
                   Free 1-on-1 career &amp; course counselling call
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-sky-400" aria-hidden="true" />
+                  <CheckCircle2 className="h-4 w-4 text-[#2546F0]" aria-hidden="true" />
                   Weekday &amp; weekend batch flexibility
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-sky-400" aria-hidden="true" />
+                  <CheckCircle2 className="h-4 w-4 text-[#2546F0]" aria-hidden="true" />
                   Direct WhatsApp &amp; phone support
                 </li>
               </ul>
@@ -369,7 +383,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="rounded-3xl bg-white p-6 text-[#0F172A] sm:p-8 lg:col-span-7">
+          <div className="rounded-3xl p-6 text-[#0F172A] sm:p-8 lg:col-span-7">
             <h3 className="font-display text-xl font-bold text-[#0F172A]">
               Quick Course Enquiry
             </h3>

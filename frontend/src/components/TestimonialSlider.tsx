@@ -28,7 +28,7 @@ export function TestimonialSlider({ items }: TestimonialSliderProps) {
   }
 
   return (
-    <div className="relative rounded-3xl border border-[#D8E0FB] bg-white p-6 shadow-sm sm:p-10">
+    <div className="relative rounded-3xl p-6 sm:p-10">
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
         <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#2546F0]">
           <Quote className="h-4 w-4" aria-hidden="true" />

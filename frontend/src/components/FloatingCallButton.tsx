@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { MessageCircle, PhoneCall } from "lucide-react";
+import { PhoneCall } from "lucide-react";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { getWhatsAppUrl, siteConfig } from "@/lib/site-config";
 
 export function FloatingCallButton() {
@@ -20,7 +21,7 @@ export function FloatingCallButton() {
         aria-label="Chat on WhatsApp with Viralstan Academy"
         className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-950/25 transition hover:scale-105 hover:bg-emerald-700 sm:h-auto sm:w-auto sm:gap-2 sm:px-4 sm:py-3"
       >
-        <MessageCircle className="h-5 w-5" aria-hidden="true" />
+        <WhatsAppIcon className="h-6 w-6" />
         <span className="hidden text-sm font-semibold sm:inline">WhatsApp</span>
       </a>
       <a
