@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, BadgeCheck, GraduationCap, X } from "lucide-react";
-import { EnquiryForm, type CourseOption } from "@/components/EnquiryForm";
+import { CallbackForm } from "@/components/CallbackForm";
+import type { CourseOption } from "@/components/EnquiryForm";
 
 interface EnquiryModalProps {
   courses: CourseOption[];
@@ -46,7 +47,7 @@ export function EnquiryModal({
               role="dialog"
               aria-modal="true"
               aria-labelledby="counselling-title"
-              className="relative max-h-[92svh] w-full max-w-2xl overflow-y-auto rounded-t-[1.75rem] bg-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)] sm:rounded-[1.75rem]"
+              className="relative max-h-[92svh] w-full max-w-2xl overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-t-[1.75rem] bg-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)] sm:rounded-[1.75rem]"
             >
               <div className="relative overflow-hidden bg-gradient-to-br from-[#ff2d75] via-[#8b5cf6] to-[#2546F0] px-6 py-6 text-white sm:px-8">
                 <GraduationCap className="pointer-events-none absolute -bottom-6 -right-4 h-32 w-32 opacity-15" aria-hidden="true" />
@@ -72,7 +73,7 @@ export function EnquiryModal({
                 </ul>
               </div>
               <div className="p-6 sm:p-8">
-                <EnquiryForm courses={courses} sourcePage="/#counselling-popup" />
+                <CallbackForm courses={courses} sourcePage="/#counselling-popup" />
               </div>
             </div>
           </div>,
