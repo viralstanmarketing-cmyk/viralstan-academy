@@ -16,7 +16,7 @@ export const env = {
     .map((o) => o.trim())
     .filter(Boolean),
   adminSeedEmail: (
-    process.env.ADMIN_SEED_EMAIL || "admin@viralstanacademy.com"
+    process.env.ADMIN_SEED_EMAIL || "support@viralstanacademy.com"
   ).toLowerCase(),
   adminSeedPassword:
     process.env.ADMIN_SEED_PASSWORD || "ChangeMeBeforeLaunch!2026",

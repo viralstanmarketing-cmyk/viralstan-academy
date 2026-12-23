@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Clock, ExternalLink, Mail, MapPin, MessageCircle, PhoneCall } from "lucide-react";
+import { Clock, ExternalLink, Mail, MapPin, PhoneCall } from "lucide-react";
 import { EnquiryForm } from "@/components/EnquiryForm";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { PageMotionWrapper } from "@/components/PageMotionWrapper";
 import { getPublicCourses } from "@/lib/api-client";
 import { getWhatsAppUrl, siteConfig } from "@/lib/site-config";
@@ -78,10 +79,7 @@ export default async function ContactPage() {
                   rel="noopener noreferrer"
                   className="flex items-start gap-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 transition hover:border-emerald-400"
                 >
-                  <MessageCircle
-                    className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600"
-                    aria-hidden="true"
-                  />
+                  <WhatsAppIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#25D366]" />
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-emerald-800">
                       WhatsApp Desk

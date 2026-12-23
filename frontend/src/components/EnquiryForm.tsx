@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Loader2, MessageCircle, Send } from "lucide-react";
+import { CheckCircle2, Loader2, Send } from "lucide-react";
+import { CustomSelect } from "@/components/CustomSelect";
 import { getPublicApiUrl } from "@/lib/api-types";
 import { getWhatsAppUrl } from "@/lib/site-config";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 export interface CourseOption {
   id: string;
@@ -124,7 +126,7 @@ export function EnquiryForm({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
               >
-                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <WhatsAppIcon className="h-4 w-4" />
                 Chat on WhatsApp Now
               </a>
               <button
@@ -246,27 +248,17 @@ export function EnquiryForm({
         >
           Course Interested In <span className="text-rose-600">*</span>
         </label>
-        <select
+        <CustomSelect
           id={`enquiry-course-${sourcePage}`}
-          name="course"
-          required
           value={selectedCourse}
-          onChange={(e) => setSelectedCourse(e.target.value)}
-          className="w-full rounded-xl border border-[#D8E0FB] bg-[#F4F6FF]/60 px-4 py-3 text-sm text-[#0F172A] focus:border-[#2546F0] focus:bg-white focus:outline-none"
-        >
-          <option value="" disabled>
-            Select a course or track
-          </option>
-          {defaultCourseName && !defaultCourseId && (
-            <option value="__custom__">{defaultCourseName}</option>
-          )}
-          <option value="__general__">General Course Counselling (Help me choose)</option>
-          {courses.map((course) => (
-            <option key={course.id} value={course.id}>
-              {course.title}
-            </option>
-          ))}
-        </select>
+          onChange={setSelectedCourse}
+          placeholder="Select a course or track"
+          options={[
+            ...(defaultCourseName && !defaultCourseId ? [{ value: "__custom__", label: defaultCourseName }] : []),
+            { value: "__general__", label: "General Course Counselling (Help me choose)" },
+            ...courses.map((c) => ({ value: c.id, label: c.title })),
+          ]}
+        />
       </div>
 
       {!compact && (
@@ -326,7 +318,7 @@ export function EnquiryForm({
           rel="noopener noreferrer"
           className="inline-flex items-center justify-center gap-2 rounded-full border border-[#D8E0FB] bg-white px-5 py-3.5 text-sm font-semibold text-[#0F172A] transition hover:border-emerald-500/40 hover:text-emerald-700"
         >
-          <MessageCircle className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+          <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
           Ask on WhatsApp
         </a>
       </div>

@@ -4,6 +4,7 @@ import "./globals.css";
 import { MotionProvider } from "@/components/MotionProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { HideOnAdmin } from "@/components/HideOnAdmin";
 import { FloatingCallButton } from "@/components/FloatingCallButton";
 import { siteConfig } from "@/lib/site-config";
 
@@ -65,6 +66,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${plusJakarta.variable} ${spaceGrotesk.variable} ${playfair.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-[#F4F6FF] text-[#0F172A]">
@@ -79,7 +81,9 @@ export default function RootLayout({
           <main id="main-content" className="flex-1">
             {children}
           </main>
-          <Footer />
+          <HideOnAdmin>
+            <Footer />
+          </HideOnAdmin>
           <FloatingCallButton />
         </MotionProvider>
       </body>

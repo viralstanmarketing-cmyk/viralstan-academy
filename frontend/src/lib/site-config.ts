@@ -43,9 +43,9 @@ export const siteConfig = {
     phoneDisplay: process.env.NEXT_PUBLIC_ACADEMY_PHONE || "+91 98765 43210",
     phoneHref: `tel:${(process.env.NEXT_PUBLIC_ACADEMY_PHONE || "+919876543210").replace(/[^+\d]/g, "")}`,
     whatsappNumber: process.env.NEXT_PUBLIC_ACADEMY_WHATSAPP || "919876543210",
-    email: process.env.NEXT_PUBLIC_ACADEMY_EMAIL || "admissions@viralstanacademy.com",
-    addressLine1: "Phase 8B, Industrial Area (Campus Address Placeholder)",
-    addressLine2: "Sahibzada Ajit Singh Nagar (Mohali), Punjab 160059",
+    email: process.env.NEXT_PUBLIC_ACADEMY_EMAIL || "support@viralstanacademy.com",
+    addressLine1: "First Floor, Vista Business Tower, 103A, D270, Phase 8B, Industrial Area,",
+    addressLine2: "Sector 74, Punjab 140307",
     timings: "Mon – Sat, 9:30 AM – 6:30 PM IST",
     teachingModes: "Online Live + Mohali Classroom Batches",
     mapEmbedUrl:

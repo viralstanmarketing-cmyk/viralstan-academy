@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, ChevronDown, Loader2, Mail, MapPin, MessageCircle, Phone, User } from "lucide-react";
+import { CheckCircle2, Loader2, Mail, MapPin, Phone, User } from "lucide-react";
+import { CustomSelect } from "@/components/CustomSelect";
 import { getPublicApiUrl } from "@/lib/api-types";
 import type { CourseOption } from "@/components/EnquiryForm";
 import { getWhatsAppUrl } from "@/lib/site-config";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 const statusOptions = [
   "School student",
@@ -124,7 +126,7 @@ export function CallbackForm({ courses, sourcePage = "/" }: { courses: CourseOpt
               rel="noopener noreferrer"
               className="mt-4 inline-flex items-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
             >
-              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              <WhatsAppIcon className="h-4 w-4" />
               Chat on WhatsApp Now
             </a>
           </div>
@@ -191,15 +193,7 @@ export function CallbackForm({ courses, sourcePage = "/" }: { courses: CourseOpt
 
       <div>
         <Label htmlFor={id("status")} required>What are you doing right now?</Label>
-        <div className="relative">
-          <select id={id("status")} required value={status} onChange={(e) => setStatus(e.target.value)} className={`${inputBase} appearance-none pl-4`}>
-            <option value="" disabled />
-            {statusOptions.map((o) => (
-              <option key={o} value={o}>{o}</option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
-        </div>
+        <CustomSelect id={id("status")} value={status} onChange={setStatus} options={statusOptions.map((x) => ({ value: x, label: x }))} placeholder="Select" />
       </div>
 
       <div>
@@ -212,54 +206,22 @@ export function CallbackForm({ courses, sourcePage = "/" }: { courses: CourseOpt
 
       <div>
         <Label htmlFor={id("course")}>Which course are you interested in?</Label>
-        <div className="relative">
-          <select id={id("course")} value={courseId} onChange={(e) => setCourseId(e.target.value)} className={`${inputBase} appearance-none pl-4`}>
-            <option value="">Not sure — help me choose</option>
-            {courses.map((c) => (
-              <option key={c.id} value={c.id}>{c.title}</option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
-        </div>
+        <CustomSelect id={id("course")} value={courseId} onChange={setCourseId} options={[{ value: "", label: "Not sure — help me choose" }, ...courses.map((c) => ({ value: c.id, label: c.title }))]} placeholder="Select" />
       </div>
 
       <div>
         <Label htmlFor={id("goal")} required>What is your main goal?</Label>
-        <div className="relative">
-          <select id={id("goal")} required value={goal} onChange={(e) => setGoal(e.target.value)} className={`${inputBase} appearance-none pl-4`}>
-            <option value="" disabled />
-            {goalOptions.map((o) => (
-              <option key={o} value={o}>{o}</option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
-        </div>
+        <CustomSelect id={id("goal")} value={goal} onChange={setGoal} options={goalOptions.map((x) => ({ value: x, label: x }))} placeholder="Select" />
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <Label htmlFor={id("mode")}>Preferred mode</Label>
-          <div className="relative">
-            <select id={id("mode")} value={mode} onChange={(e) => setMode(e.target.value)} className={`${inputBase} appearance-none pl-4`}>
-              <option value="" disabled />
-              {modeOptions.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
-          </div>
+          <CustomSelect id={id("mode")} value={mode} onChange={setMode} options={modeOptions.map((x) => ({ value: x, label: x }))} placeholder="Select" />
         </div>
         <div>
           <Label htmlFor={id("time")}>Best time to call you</Label>
-          <div className="relative">
-            <select id={id("time")} value={callTime} onChange={(e) => setCallTime(e.target.value)} className={`${inputBase} appearance-none pl-4`}>
-              <option value="" disabled />
-              {timeOptions.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
-          </div>
+          <CustomSelect id={id("time")} value={callTime} onChange={setCallTime} options={timeOptions.map((x) => ({ value: x, label: x }))} placeholder="Select" />
         </div>
       </div>
 
