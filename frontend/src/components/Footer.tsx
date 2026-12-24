@@ -57,7 +57,7 @@ function ContactRow({
   const body = (
     <>
       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tint}`}>{icon}</span>
-      <span className="min-w-0 break-words text-[0.95rem] leading-snug">{children}</span>
+      <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] text-[0.95rem] leading-snug">{children}</span>
     </>
   );
   const cls = "flex items-center gap-3 text-[#334155]";
@@ -84,7 +84,7 @@ export function Footer() {
       <div className="relative mx-auto max-w-7xl px-4 pb-8 pt-14 sm:px-6 lg:px-8">
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-12 lg:gap-10">
           {/* Brand */}
-          <div className="space-y-5 lg:col-span-4">
+          <div className="min-w-0 space-y-5 lg:col-span-4">
             <BrandLogo large />
             <p className="max-w-sm text-[0.95rem] leading-relaxed text-[#475569]">{siteConfig.description}</p>
             <a
@@ -99,7 +99,7 @@ export function Footer() {
           </div>
 
           {/* Tracks */}
-          <div className="lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2">
             <ColumnHeading>Course Tracks</ColumnHeading>
             <ul className="mt-6 space-y-3">
               {trackLinks.map((l) => (
@@ -111,7 +111,7 @@ export function Footer() {
           </div>
 
           {/* Academy */}
-          <div className="lg:col-span-3">
+          <div className="min-w-0 lg:col-span-3">
             <ColumnHeading>Academy</ColumnHeading>
             <ul className="mt-6 space-y-3">
               {academyLinks.map((l) => (
@@ -123,7 +123,7 @@ export function Footer() {
           </div>
 
           {/* Contact */}
-          <div className="lg:col-span-3">
+          <div className="min-w-0 lg:col-span-3">
             <ColumnHeading>Talk to Admissions</ColumnHeading>
             <ul className="mt-6 space-y-4">
               <li>

@@ -147,7 +147,7 @@ export function EnquiryForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="min-w-0 w-full space-y-4" noValidate>
       {/* Honeypot field hidden from human visitors */}
       <div className="hidden" aria-hidden="true">
         <label htmlFor={`website-${sourcePage}`}>Leave this field blank</label>
@@ -162,8 +162,8 @@ export function EnquiryForm({
         />
       </div>
 
-      <div className={compact ? "grid gap-4 sm:grid-cols-2" : "grid gap-4 sm:grid-cols-2"}>
-        <div>
+      <div className={compact ? "grid grid-cols-1 gap-4 sm:grid-cols-2" : "grid grid-cols-1 gap-4 sm:grid-cols-2"}>
+        <div className="min-w-0">
           <label
             htmlFor={`enquiry-name-${sourcePage}`}
             className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
@@ -178,11 +178,11 @@ export function EnquiryForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Rohan Sharma"
-            className="w-full rounded-xl border border-[#D8E0FB] bg-[#F4F6FF]/60 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#2546F0] focus:bg-white focus:outline-none"
+            className="min-w-0 w-full rounded-xl border border-[#D8E0FB] bg-[#F4F6FF]/60 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#2546F0] focus:bg-white focus:outline-none"
           />
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor={`enquiry-mobile-${sourcePage}`}
             className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
@@ -197,13 +197,13 @@ export function EnquiryForm({
             value={mobile}
             onChange={(e) => setMobile(e.target.value)}
             placeholder="+91 98765 43210"
-            className="w-full rounded-xl border border-[#D8E0FB] bg-[#F4F6FF]/60 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#2546F0] focus:bg-white focus:outline-none"
+            className="min-w-0 w-full rounded-xl border border-[#D8E0FB] bg-[#F4F6FF]/60 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#2546F0] focus:bg-white focus:outline-none"
           />
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="min-w-0">
           <label
             htmlFor={`enquiry-email-${sourcePage}`}
             className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
@@ -217,11 +217,11 @@ export function EnquiryForm({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full rounded-xl border border-[#D8E0FB] bg-[#F4F6FF]/60 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#2546F0] focus:bg-white focus:outline-none"
+            className="min-w-0 w-full rounded-xl border border-[#D8E0FB] bg-[#F4F6FF]/60 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#2546F0] focus:bg-white focus:outline-none"
           />
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor={`enquiry-city-${sourcePage}`}
             className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
@@ -236,12 +236,12 @@ export function EnquiryForm({
             value={city}
             onChange={(e) => setCity(e.target.value)}
             placeholder="e.g. Mohali, Chandigarh, Delhi"
-            className="w-full rounded-xl border border-[#D8E0FB] bg-[#F4F6FF]/60 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#2546F0] focus:bg-white focus:outline-none"
+            className="min-w-0 w-full rounded-xl border border-[#D8E0FB] bg-[#F4F6FF]/60 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#2546F0] focus:bg-white focus:outline-none"
           />
         </div>
       </div>
 
-      <div>
+      <div className="min-w-0">
         <label
           htmlFor={`enquiry-course-${sourcePage}`}
           className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
@@ -262,7 +262,7 @@ export function EnquiryForm({
       </div>
 
       {!compact && (
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor={`enquiry-message-${sourcePage}`}
             className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
@@ -277,7 +277,7 @@ export function EnquiryForm({
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder="Share if you prefer online live or classroom batches, or any question about fees and timings."
-            className="w-full rounded-xl border border-[#D8E0FB] bg-[#F4F6FF]/60 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#2546F0] focus:bg-white focus:outline-none"
+            className="min-w-0 w-full rounded-xl border border-[#D8E0FB] bg-[#F4F6FF]/60 px-4 py-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#2546F0] focus:bg-white focus:outline-none"
           />
         </div>
       )}
@@ -295,7 +295,7 @@ export function EnquiryForm({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#2546F0] px-6 py-3.5 text-sm font-semibold text-white shadow-sm shadow-[#2546F0]/25 transition hover:bg-[#1A35C9] disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#2546F0] px-5 py-3.5 text-center text-sm font-semibold text-white shadow-sm shadow-[#2546F0]/25 transition hover:bg-[#1A35C9] disabled:opacity-60 sm:flex-1 sm:px-6"
         >
           {submitting ? (
             <>

@@ -31,6 +31,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -43,7 +44,7 @@ body {
   background-color: var(--brand-bg);
   color: var(--brand-ink);
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Full-bleed industrial 404 screen. The sizing is viewport-relative so the

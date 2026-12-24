@@ -75,7 +75,7 @@ export function CustomSelect({ id, value, onChange, options, placeholder = "Sele
   }
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="relative min-w-0 w-full">
       <button
         type="button"
         id={id}
@@ -85,11 +85,11 @@ export function CustomSelect({ id, value, onChange, options, placeholder = "Sele
         aria-controls={listId}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onKeyDown}
-        className={`flex w-full items-center justify-between gap-3 rounded-lg border bg-[#F4F6FF]/60 px-4 py-3 text-left text-sm transition focus:outline-none ${
+        className={`flex min-w-0 w-full items-center justify-between gap-3 rounded-lg border bg-[#F4F6FF]/60 px-4 py-3 text-left text-sm transition focus:outline-none ${
           open ? "border-[#2546F0] bg-white ring-2 ring-[#2546F0]/15" : "border-[#D8E0FB] focus:border-[#2546F0] focus:bg-white"
         } ${className}`}
       >
-        <span className={`truncate ${selected ? "text-[#0F172A]" : "text-slate-400"}`}>
+        <span className={`min-w-0 flex-1 truncate ${selected ? "text-[#0F172A]" : "text-slate-400"}`}>
           {selected ? selected.label : placeholder}
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />

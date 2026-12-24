@@ -31,13 +31,13 @@ export function FaqSection({
               className="group rounded-2xl border border-[#D8E0FB] bg-white p-5 shadow-xs open:shadow-md"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-base font-bold text-[#0F172A] [&::-webkit-details-marker]:hidden">
-                <h3 className="text-base font-bold">{f.question}</h3>
+                <h3 className="min-w-0 flex-1 text-left text-base font-bold">{f.question}</h3>
                 <ChevronDown
                   className="h-5 w-5 shrink-0 text-[#2546F0] transition-transform group-open:rotate-180"
                   aria-hidden="true"
                 />
               </summary>
-              <p className="mt-3 text-sm leading-relaxed text-[#475569]">{f.answer}</p>
+              <p className="mt-3 break-words text-sm leading-relaxed text-[#475569]">{f.answer}</p>
             </details>
           ))}
         </div>
