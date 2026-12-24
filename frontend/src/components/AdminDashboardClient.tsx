@@ -9,7 +9,6 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  Database,
   Edit3,
   ExternalLink,
   Eye,
@@ -55,6 +54,17 @@ interface AdminDashboardClientProps {
 }
 
 type AdminTab = "enquiries" | "courses" | "posts";
+
+const NAV_ITEMS: {
+  id: AdminTab;
+  label: string;
+  hint: string;
+  icon: typeof Users;
+}[] = [
+  { id: "enquiries", label: "Enquiries", hint: "Track and follow up on student leads", icon: Users },
+  { id: "courses", label: "Courses", hint: "Create, edit and publish courses", icon: BookOpen },
+  { id: "posts", label: "Blog Posts", hint: "Write and manage articles", icon: FileText },
+];
 
 const STATUS_BADGE: Record<EnquiryStatusType, string> = {
   NEW: "bg-sky-100 text-sky-800 border-sky-200",
@@ -564,120 +574,174 @@ export function AdminDashboardClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F6FF]">
-      {/* Admin Topbar */}
-      <header className="sticky top-0 z-30 border-b border-[#D8E0FB] bg-white">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-4">
+    <div className="min-h-screen bg-[#F1F4FB]">
+      {/* Sidebar (desktop) */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col overflow-hidden bg-[#0b0b1a] text-white lg:flex">
+        <div aria-hidden="true" className="pointer-events-none absolute -left-16 bottom-10 h-56 w-56 rounded-full bg-[#ff2d75]/20 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 top-24 h-56 w-56 rounded-full bg-[#22d3ee]/15 blur-3xl" />
+
+        <div className="relative flex h-16 items-center border-b border-white/10 px-6">
+          <span className="rounded-xl bg-white px-3 py-1.5">
             <BrandLogo href="/admin" />
-            <span className="hidden rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-3 py-1 text-xs font-semibold text-[#475569] sm:inline-flex items-center gap-1.5">
-              <Database className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
-              {databaseConnected ? "MySQL Connected" : "Local Dev Store"}
+          </span>
+        </div>
+
+        <nav className="relative flex-1 space-y-1 px-3 py-6" aria-label="Admin sections">
+          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">
+            Manage
+          </p>
+          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+            const count = id === "enquiries" ? enquiries.length : id === "courses" ? courses.length : posts.length;
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                aria-current={active ? "page" : undefined}
+                className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+                  active
+                    ? "bg-gradient-to-r from-[#2546F0] to-[#7c3aed] text-white shadow-lg shadow-[#2546F0]/30"
+                    : "text-white/65 hover:bg-white/8 hover:text-white"
+                }`}
+              >
+                <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+                <span className="flex-1 text-left">{label}</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                    active ? "bg-white/20 text-white" : "bg-white/10 text-white/70"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="relative border-t border-white/10 p-4">
+          <div className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ff2d75] via-[#8b5cf6] to-[#2546F0] text-sm font-bold">
+              {adminName.trim().charAt(0).toUpperCase()}
             </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="rounded-full border border-[#D8E0FB] px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0]"
-            >
-              View Site
-            </Link>
-            <div className="hidden text-right sm:block">
-              <p className="text-xs font-bold text-[#0F172A]">{adminName}</p>
-              <p className="text-[11px] text-[#475569]">{adminEmail}</p>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{adminName}</p>
+              <p className="truncate text-[11px] text-white/55">{adminEmail}</p>
             </div>
-            <button
-              type="button"
-              onClick={async () => {
-                await fetch(`${getPublicApiUrl()}/api/auth/logout`, {
-                  method: "POST",
-                  credentials: "include",
-                }).catch(() => null);
-                router.push("/admin/login");
-                router.refresh();
-              }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1E293B]"
-            >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              Sign Out
-            </button>
           </div>
         </div>
-      </header>
+      </aside>
 
-      {toast && (
-        <div
-          role="status"
-          className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#0B1120] px-5 py-2.5 text-sm font-semibold text-white shadow-lg"
-        >
-          {toast}
-        </div>
-      )}
+      <div className="lg:pl-64">
+        {/* Topbar */}
+        <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/85 backdrop-blur">
+          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="lg:hidden">
+                <BrandLogo href="/admin" />
+              </div>
+              <div className="hidden min-w-0 lg:block">
+                <h1 className="font-display text-lg font-bold text-[#0F172A]">
+                  {NAV_ITEMS.find((n) => n.id === activeTab)?.label}
+                </h1>
+                <p className="text-xs text-[#64748B]">{NAV_ITEMS.find((n) => n.id === activeTab)?.hint}</p>
+              </div>
+            </div>
 
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* Tabs */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-[#D8E0FB] pb-4">
-          <button
-            type="button"
-            onClick={() => setActiveTab("enquiries")}
-            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-              activeTab === "enquiries"
-                ? "bg-[#2546F0] text-white"
-                : "bg-white text-[#334155] hover:text-[#0F172A]"
-            }`}
+            <div className="flex items-center gap-2.5">
+              <span
+                className={`hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold sm:inline-flex ${
+                  databaseConnected
+                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border-amber-200 bg-amber-50 text-amber-700"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${databaseConnected ? "bg-emerald-500" : "bg-amber-500"}`}
+                  aria-hidden="true"
+                />
+                {databaseConnected ? "MySQL Connected" : "Local Dev Store"}
+              </span>
+              <Link
+                href="/"
+                target="_blank"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#D8E0FB] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#2546F0] hover:text-[#2546F0]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                View Site
+              </Link>
+              <button
+                type="button"
+                onClick={async () => {
+                  await fetch(`${getPublicApiUrl()}/api/auth/logout`, {
+                    method: "POST",
+                    credentials: "include",
+                  }).catch(() => null);
+                  router.push("/admin/login");
+                  router.refresh();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#1E293B]"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                Sign Out
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile section tabs */}
+          <div className="flex gap-2 overflow-x-auto border-t border-[#E2E8F0] px-4 py-2 lg:hidden">
+            {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold ${
+                  activeTab === id ? "bg-[#2546F0] text-white" : "bg-[#F1F4FB] text-[#334155]"
+                }`}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
+        </header>
+
+        {toast && (
+          <div
+            role="status"
+            className="fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full bg-[#0B1120] px-5 py-2.5 text-sm font-semibold text-white shadow-lg"
           >
-            <Users className="h-4 w-4" aria-hidden="true" />
-            Enquiries ({enquiries.length})
-          </button>
+            {toast}
+          </div>
+        )}
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("courses")}
-            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-              activeTab === "courses"
-                ? "bg-[#2546F0] text-white"
-                : "bg-white text-[#334155] hover:text-[#0F172A]"
-            }`}
-          >
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-            Courses ({courses.length})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("posts")}
-            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-              activeTab === "posts"
-                ? "bg-[#2546F0] text-white"
-                : "bg-white text-[#334155] hover:text-[#0F172A]"
-            }`}
-          >
-            <FileText className="h-4 w-4" aria-hidden="true" />
-            Blog Posts ({posts.length})
-          </button>
-        </div>
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
 
         {/* ENQUIRIES TAB */}
         {activeTab === "enquiries" && (
           <div className="mt-6 space-y-6">
-            <div className="grid gap-4 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {[
-                { label: "Total Enquiries", value: enquiryCounts.all },
-                { label: "New", value: enquiryCounts.NEW },
-                { label: "Contacted", value: enquiryCounts.CONTACTED },
-                { label: "Enrolled", value: enquiryCounts.ENROLLED },
+                { label: "Total Enquiries", value: enquiryCounts.all, icon: Users, tone: "bg-[#2546F0]/10 text-[#2546F0]" },
+                { label: "New", value: enquiryCounts.NEW, icon: Clock, tone: "bg-sky-100 text-sky-700" },
+                { label: "Contacted", value: enquiryCounts.CONTACTED, icon: PhoneCall, tone: "bg-amber-100 text-amber-700" },
+                { label: "Enrolled", value: enquiryCounts.ENROLLED, icon: CheckCircle2, tone: "bg-emerald-100 text-emerald-700" },
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-2xl border border-[#D8E0FB] bg-white p-5"
+                  className="flex items-center gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
                 >
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
-                    {stat.label}
-                  </p>
-                  <p className="mt-1 font-display text-3xl font-bold text-[#0F172A]">
-                    {stat.value}
-                  </p>
+                  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${stat.tone}`}>
+                    <stat.icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+                      {stat.label}
+                    </p>
+                    <p className="font-display text-3xl font-bold leading-tight text-[#0F172A]">
+                      {stat.value}
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1079,6 +1143,7 @@ export function AdminDashboardClient({
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* COURSE MODAL */}
