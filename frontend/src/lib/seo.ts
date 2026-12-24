@@ -249,11 +249,13 @@ export function pageSocial(opts: { title: string; description: string; path: str
       title: opts.title,
       description: opts.description,
       url: opts.path,
+      images: [{ url: "/assests/academy-logo.png", alt: siteConfig.name }],
     },
     twitter: {
       card: "summary_large_image" as const,
       title: opts.title,
       description: opts.description,
+      images: ["/assests/academy-logo.png"],
     },
   };
 }

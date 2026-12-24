@@ -89,11 +89,13 @@ export const metadata: Metadata = {
     siteName: siteConfig.name,
     title: `${siteConfig.name} | Practical Digital Marketing, AI & E-Commerce Courses`,
     description: siteConfig.description,
+    images: [{ url: "/assests/academy-logo.png", alt: siteConfig.name }],
   },
   twitter: {
     card: "summary_large_image",
     title: siteConfig.name,
     description: siteConfig.description,
+    images: ["/assests/academy-logo.png"],
   },
 };
 

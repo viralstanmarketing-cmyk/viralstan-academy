@@ -905,26 +905,42 @@ export function AdminDashboardClient({
         {/* COURSES TAB */}
         {activeTab === "courses" && (
           <div className="mt-6 space-y-6">
-            <div className="flex flex-col gap-3 rounded-2xl border border-[#D8E0FB] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="relative sm:w-64">
-                  <Search
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569]"
-                    aria-hidden="true"
-                  />
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {[
+                { label: "Total Courses", value: courses.length, icon: BookOpen, tone: "bg-[#2546F0]/10 text-[#2546F0]" },
+                { label: "Visible", value: courses.filter((c) => c.isPublished).length, icon: Eye, tone: "bg-emerald-100 text-emerald-700" },
+                { label: "Hidden", value: courses.filter((c) => !c.isPublished).length, icon: EyeOff, tone: "bg-slate-200 text-slate-600" },
+                { label: "Featured", value: courses.filter((c) => c.isFeatured).length, icon: GraduationCap, tone: "bg-[#8b5cf6]/10 text-[#8b5cf6]" },
+              ].map((stat) => (
+                <div key={stat.label} className="flex items-center gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${stat.tone}`}>
+                    <stat.icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">{stat.label}</p>
+                    <p className="font-display text-3xl font-bold leading-tight text-[#0F172A]">{stat.value}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-col gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-1 flex-wrap items-center gap-2.5">
+                <div className="relative w-full sm:w-72">
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" aria-hidden="true" />
                   <input
                     type="search"
                     value={courseQuery}
                     onChange={(e) => setCourseQuery(e.target.value)}
-                    placeholder="Filter courses..."
-                    className="w-full rounded-full border border-[#D8E0FB] bg-[#F4F6FF]/70 py-2 pl-9 pr-4 text-sm"
+                    placeholder="Search courses..."
+                    className="w-full rounded-full border border-[#D8E0FB] bg-[#F4F6FF]/70 py-2.5 pl-10 pr-4 text-sm focus:border-[#2546F0] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#2546F0]/10"
                   />
                 </div>
                 <select
                   aria-label="Filter by category"
                   value={courseCatFilter}
                   onChange={(e) => setCourseCatFilter(e.target.value)}
-                  className="rounded-full border border-[#D8E0FB] bg-[#F4F6FF]/70 px-4 py-2 text-sm font-medium"
+                  className="rounded-full border border-[#D8E0FB] bg-[#F4F6FF]/70 px-4 py-2.5 text-sm font-medium focus:border-[#2546F0] focus:outline-none"
                 >
                   <option value="all">All Categories</option>
                   {initialCategories.map((c) => (
@@ -933,121 +949,125 @@ export function AdminDashboardClient({
                     </option>
                   ))}
                 </select>
+                <span className="text-xs font-medium text-[#64748B]">
+                  {filteredCourses.length} of {courses.length}
+                </span>
               </div>
 
               <button
                 type="button"
                 onClick={openNewCourseModal}
-                className="inline-flex items-center gap-2 rounded-full bg-[#2546F0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1A35C9]"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#2546F0] to-[#7c3aed] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#2546F0]/25 transition hover:opacity-90"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add Course
               </button>
             </div>
 
-            <div className="overflow-hidden rounded-3xl border border-[#D8E0FB] bg-white shadow-xs">
+            <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-[#E9EEFF] bg-[#F4F6FF] text-xs font-semibold uppercase tracking-wider text-[#475569]">
+                  <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                     <tr>
                       <th className="px-5 py-3.5">Course</th>
                       <th className="px-5 py-3.5">Category</th>
                       <th className="px-5 py-3.5">Duration / Mode</th>
                       <th className="px-5 py-3.5">Fee</th>
-                      <th className="px-5 py-3.5">Visibility</th>
+                      <th className="px-5 py-3.5">Status</th>
                       <th className="px-5 py-3.5 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E9EEFF]">
+                  <tbody className="divide-y divide-[#EEF2F7]">
+                    {filteredCourses.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="px-5 py-14 text-center text-sm text-[#64748B]">
+                          No courses match your filters.
+                        </td>
+                      </tr>
+                    )}
                     {filteredCourses.map((course) => (
-                      <tr key={course.id} className="hover:bg-[#F4F6FF]/50">
+                      <tr key={course.id} className="transition hover:bg-[#F8FAFF]">
                         <td className="px-5 py-4">
-                          <div className="flex items-center gap-3">
+                          <div className="flex items-center gap-3.5">
                             {course.imageUrl ? (
-                              <div className="relative h-10 w-16 shrink-0 overflow-hidden rounded-lg border border-[#D8E0FB] bg-[#F4F6FF]">
-                                <Image
-                                  src={course.imageUrl}
-                                  alt={course.title}
-                                  fill
-                                  unoptimized
-                                  className="object-cover"
-                                />
+                              <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F4F6FF]">
+                                <Image src={course.imageUrl} alt={course.title} fill unoptimized className="object-cover" />
                               </div>
                             ) : (
-                              <div className="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg border border-dashed border-[#D8E0FB] bg-[#F4F6FF] text-slate-400">
+                              <div className="flex h-12 w-20 shrink-0 items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-slate-400">
                                 <ImageIcon className="h-4 w-4" aria-hidden="true" />
                               </div>
                             )}
-                            <div>
-                              <p className="font-display font-bold text-[#0F172A]">{course.title}</p>
-                              <p className="text-xs text-[#475569]">/courses/{course.slug}</p>
+                            <div className="min-w-0">
+                              <p className="max-w-[18rem] truncate font-display font-bold text-[#0F172A]">
+                                {course.title}
+                                {course.isFeatured && (
+                                  <span className="ml-2 rounded-full bg-[#8b5cf6]/10 px-2 py-0.5 text-[10px] font-bold uppercase text-[#7c3aed]">
+                                    Featured
+                                  </span>
+                                )}
+                              </p>
+                              <p className="text-xs text-[#64748B]">/courses/{course.slug}</p>
                             </div>
                           </div>
                         </td>
-                        <td className="px-5 py-4 text-[#334155]">{course.categoryName}</td>
-                        <td className="px-5 py-4 text-[#334155]">
-                          {course.duration} &bull; {course.mode}
+                        <td className="px-5 py-4">
+                          <span className="rounded-full bg-[#E9EEFF] px-3 py-1 text-xs font-semibold text-[#2546F0]">
+                            {course.categoryName}
+                          </span>
                         </td>
-                        <td className="px-5 py-4 font-medium text-[#0F172A]">{course.fee}</td>
+                        <td className="px-5 py-4 text-[#334155]">
+                          <p className="font-medium">{course.duration}</p>
+                          <p className="text-xs text-[#64748B]">{course.mode}</p>
+                        </td>
+                        <td className="px-5 py-4 font-display font-bold text-[#0F172A]">{course.fee}</td>
                         <td className="px-5 py-4">
                           <span
-                            className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${
-                              course.isPublished
-                                ? "bg-emerald-100 text-emerald-800"
-                                : "bg-slate-200 text-slate-700"
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                              course.isPublished ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
                             }`}
                           >
+                            <span className={`h-1.5 w-1.5 rounded-full ${course.isPublished ? "bg-emerald-500" : "bg-slate-400"}`} aria-hidden="true" />
                             {course.isPublished ? "Visible" : "Hidden"}
                           </span>
                         </td>
                         <td className="px-5 py-4 text-right">
-                          <div className="inline-flex items-center gap-2">
+                          <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
+                              title="Preview"
+                              aria-label={`Preview ${course.title}`}
                               onClick={() => setPreviewTarget({ kind: "course", course })}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0] hover:text-[#2546F0]"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border transition border-[#E2E8F0] text-[#334155] hover:border-[#2546F0] hover:text-[#2546F0]"
                             >
-                              <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-                              Preview
+                              <Monitor className="h-4 w-4" aria-hidden="true" />
                             </button>
                             <button
                               type="button"
+                              title={course.isPublished ? "Hide from website" : "Publish to website"}
+                              aria-label={course.isPublished ? `Hide ${course.title}` : `Publish ${course.title}`}
                               onClick={() => toggleCoursePublish(course)}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#D8E0FB] px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0]"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border transition border-[#E2E8F0] text-[#334155] hover:border-[#2546F0] hover:text-[#2546F0]"
                             >
-                              {course.isPublished ? (
-                                <>
-                                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Hide
-                                </>
-                              ) : (
-                                <>
-                                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Publish
-                                </>
-                              )}
+                              {course.isPublished ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                             </button>
                             <button
                               type="button"
+                              title="Edit"
+                              aria-label={`Edit ${course.title}`}
                               onClick={() => openEditCourseModal(course)}
-                              className="inline-flex items-center gap-1 rounded-full bg-[#E9EEFF] px-3 py-1.5 text-xs font-semibold text-[#2546F0] hover:bg-[#D8E0FB]"
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border transition border-transparent bg-[#E9EEFF] text-[#2546F0] hover:bg-[#D8E0FB]"
                             >
-                              <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                              Edit
+                              <Edit3 className="h-4 w-4" aria-hidden="true" />
                             </button>
                             <button
                               type="button"
-                              onClick={() =>
-                                setDeleteTarget({
-                                  kind: "course",
-                                  id: course.id,
-                                  title: course.title,
-                                })
-                              }
-                              className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                              title="Delete"
+                              aria-label={`Delete ${course.title}`}
+                              onClick={() => setDeleteTarget({ kind: "course", id: course.id, title: course.title })}
+                              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border transition border-rose-100 bg-rose-50 text-rose-600 hover:bg-rose-100"
                             >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              Delete
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -1063,84 +1083,118 @@ export function AdminDashboardClient({
         {/* BLOG POSTS TAB */}
         {activeTab === "posts" && (
           <div className="mt-6 space-y-6">
-            <div className="flex justify-end">
+            <div className="flex flex-col gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                <span className="rounded-full bg-[#F1F4FB] px-3.5 py-1.5 text-[#334155]">{posts.length} total</span>
+                <span className="rounded-full bg-emerald-50 px-3.5 py-1.5 text-emerald-700">
+                  {posts.filter((p) => p.isPublished).length} published
+                </span>
+                <span className="rounded-full bg-slate-100 px-3.5 py-1.5 text-slate-600">
+                  {posts.filter((p) => !p.isPublished).length} drafts
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={openNewPostModal}
-                className="inline-flex items-center gap-2 rounded-full bg-[#2546F0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1A35C9]"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#2546F0] to-[#7c3aed] px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-[#2546F0]/25 transition hover:opacity-90"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 New Blog Post
               </button>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
-              {posts.map((post) => (
-                <div
-                  key={post.id}
-                  className="flex flex-col justify-between rounded-3xl border border-[#D8E0FB] bg-white p-6"
+            {posts.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[#CBD5E1] bg-white p-14 text-center">
+                <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#E9EEFF] text-[#2546F0]">
+                  <FileText className="h-7 w-7" aria-hidden="true" />
+                </span>
+                <h3 className="mt-4 font-display text-lg font-bold text-[#0F172A]">No blog posts yet</h3>
+                <p className="mt-1 text-sm text-[#64748B]">Write your first article to publish it on the website blog.</p>
+                <button
+                  type="button"
+                  onClick={openNewPostModal}
+                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#2546F0] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1A35C9]"
                 >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  New Blog Post
+                </button>
+              </div>
+            ) : (
+            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {posts.map((post) => (
+                <article
+                  key={post.id}
+                  className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:border-[#2546F0]/40 hover:shadow-[0_18px_40px_-20px_rgba(37,70,240,0.35)]"
+                >
+                  <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#2546F0] via-[#7c3aed] to-[#ff2d75] opacity-0 transition-opacity group-hover:opacity-100" />
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="rounded-full bg-[#E9EEFF] px-3 py-1 text-xs font-semibold text-[#2546F0]">
                         {post.category}
                       </span>
                       <span
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                          post.isPublished
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-slate-200 text-slate-700"
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                          post.isPublished ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
                         }`}
                       >
+                        <span className={`h-1.5 w-1.5 rounded-full ${post.isPublished ? "bg-emerald-500" : "bg-slate-400"}`} aria-hidden="true" />
                         {post.isPublished ? "Published" : "Draft"}
                       </span>
                     </div>
-                    <h3 className="mt-3 font-display text-lg font-bold text-[#0F172A]">
+                    <h3 className="mt-4 line-clamp-2 font-display text-lg font-bold leading-snug text-[#0F172A]">
                       {post.title}
                     </h3>
-                    <p className="mt-2 text-sm text-[#475569]">{post.excerpt}</p>
+                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#475569]">{post.excerpt}</p>
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-[#E9EEFF] pt-4 text-xs text-[#475569]">
-                    <span>
-                      {post.authorName} &bull; {post.readTime}
-                    </span>
-                    <div className="inline-flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewTarget({ kind: "post", post })}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-3.5 py-1.5 font-semibold text-[#0F172A] hover:border-[#2546F0] hover:text-[#2546F0]"
-                      >
-                        <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-                        Preview
-                      </button>
+                  <div className="mt-5 border-t border-[#EEF2F7] pt-4">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#64748B]">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-[#334155]">
+                        <User className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
+                        {post.authorName}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                        {post.readTime}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                        {new Date(post.publishedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                      </span>
+                    </div>
+                    <div className="mt-4 flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => openEditPostModal(post)}
-                        className="inline-flex items-center gap-1 rounded-full bg-[#E9EEFF] px-3.5 py-1.5 font-semibold text-[#2546F0] hover:bg-[#D8E0FB]"
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#E9EEFF] px-3.5 py-2 text-xs font-semibold text-[#2546F0] transition hover:bg-[#D8E0FB]"
                       >
                         <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
                         Edit Post
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          setDeleteTarget({
-                            kind: "post",
-                            id: post.id,
-                            title: post.title,
-                          })
-                        }
-                        className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 font-semibold text-rose-700 hover:bg-rose-100"
+                        title="Preview"
+                        aria-label={`Preview ${post.title}`}
+                        onClick={() => setPreviewTarget({ kind: "post", post })}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border transition border-[#E2E8F0] text-[#334155] hover:border-[#2546F0] hover:text-[#2546F0]"
                       >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Delete
+                        <Monitor className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        title="Delete"
+                        aria-label={`Delete ${post.title}`}
+                        onClick={() => setDeleteTarget({ kind: "post", id: post.id, title: post.title })}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border transition border-rose-100 bg-rose-50 text-rose-600 hover:bg-rose-100"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
+            )}
           </div>
         )}
         </div>
