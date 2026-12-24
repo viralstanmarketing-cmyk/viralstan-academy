@@ -14,6 +14,11 @@ import {
   Users,
 } from "lucide-react";
 import { AboutHeroAndStrip } from "@/components/AboutHeroAndStrip";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { FaqSection } from "@/components/FaqSection";
+import { JsonLd } from "@/components/JsonLd";
+import { aboutFaqs } from "@/lib/seo-content";
+import { pageSocial, personSchemas, webPageSchema } from "@/lib/seo";
 import { EnquiryModal } from "@/components/EnquiryModal";
 import { HomeEffects } from "@/components/HomeEffects";
 import { TeachingApproachGrid } from "@/components/TeachingApproachGrid";
@@ -27,6 +32,12 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/about",
   },
+  ...pageSocial({
+    title: "About Us & Trainers | Viralstan Academy",
+    description:
+      "Learn about Viralstan Academy's practical teaching approach, small cohort mentorship, and experienced digital marketing, creative, and e-commerce trainers.",
+    path: "/about",
+  }),
 };
 
 const learnerProfiles = [
@@ -67,6 +78,19 @@ export default async function AboutPage() {
 
   return (
     <div className="home-page">
+      <JsonLd
+        data={[
+          webPageSchema({
+            type: "AboutPage",
+            path: "/about",
+            name: "About Viralstan Academy",
+            description:
+              "Practical digital marketing, AI creative, and e-commerce training in Mohali and online.",
+          }),
+          ...personSchemas(),
+        ]}
+      />
+      <Breadcrumbs visible={false} crumbs={[{ name: "About", path: "/about" }]} />
       <HomeEffects />
 
       {/* Full-bleed Hero + Gradient Marquee Strip */}
@@ -293,6 +317,13 @@ export default async function AboutPage() {
           </div>
         </div>
       </section>
+
+      <FaqSection
+        id="about-faq"
+        eyebrow="About FAQ"
+        title={<>Common questions about <span className="accent-serif">the academy.</span></>}
+        items={aboutFaqs}
+      />
 
       {/* Section 5: Closing Call-To-Action matching Home */}
       <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">

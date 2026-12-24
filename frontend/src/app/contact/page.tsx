@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
 import { ArrowUpRight, Clock, Mail, MapPin, PhoneCall, Sparkles } from "lucide-react";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { FaqSection } from "@/components/FaqSection";
+import { JsonLd } from "@/components/JsonLd";
+import { contactFaqs } from "@/lib/seo-content";
+import { pageSocial, webPageSchema } from "@/lib/seo";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { PageMotionWrapper } from "@/components/PageMotionWrapper";
@@ -13,6 +18,12 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/contact",
   },
+  ...pageSocial({
+    title: "Contact & Admissions | Viralstan Academy",
+    description:
+      "Contact Viralstan Academy via enquiry form, phone, or WhatsApp for batch schedules, course fees, and campus directions.",
+    path: "/contact",
+  }),
 };
 
 export default async function ContactPage() {
@@ -48,6 +59,16 @@ export default async function ContactPage() {
 
   return (
     <PageMotionWrapper>
+      <JsonLd
+        data={webPageSchema({
+          type: "ContactPage",
+          path: "/contact",
+          name: "Contact & Admissions",
+          description:
+            "Contact Viralstan Academy for batch schedules, course fees, and campus directions.",
+        })}
+      />
+      <Breadcrumbs visible={false} crumbs={[{ name: "Contact", path: "/contact" }]} />
       {/* Hero */}
       <section className="relative -mt-[5rem] flex min-h-[56svh] flex-col justify-center overflow-hidden bg-[#0b0b1a] pb-28 pt-[8.5rem] sm:pb-32 sm:pt-[9.5rem]">
         <div
@@ -172,6 +193,13 @@ export default async function ContactPage() {
           </div>
         </div>
       </div>
+
+      <FaqSection
+        id="contact-faq"
+        eyebrow="Admissions FAQ"
+        title="Before you get in touch"
+        items={contactFaqs}
+      />
     </PageMotionWrapper>
   );
 }

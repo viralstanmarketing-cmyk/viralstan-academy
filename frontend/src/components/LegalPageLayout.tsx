@@ -14,6 +14,7 @@ const legalLinks = [
   { href: "/privacy-policy", label: "Privacy Policy" },
   { href: "/terms", label: "Terms of Use" },
   { href: "/refund-policy", label: "Refund Policy" },
+  { href: "/editorial-policy", label: "Editorial Policy" },
 ];
 
 export function LegalPageLayout({

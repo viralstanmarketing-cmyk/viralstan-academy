@@ -5,6 +5,11 @@ import type { Metadata } from "next";
 import { CoursesCatalogClient } from "@/components/CoursesCatalogClient";
 import { CoursesHero } from "@/components/CoursesHero";
 import { PageMotionWrapper } from "@/components/PageMotionWrapper";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { FaqSection } from "@/components/FaqSection";
+import { JsonLd } from "@/components/JsonLd";
+import { coursesFaqs } from "@/lib/seo-content";
+import { itemListSchema, pageSocial, webPageSchema } from "@/lib/seo";
 import { getPublicCategories, getPublicCourses } from "@/lib/api-client";
 
 export const metadata: Metadata = {
@@ -14,6 +19,12 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/courses",
   },
+  ...pageSocial({
+    title: "All Courses & Career Programs | Viralstan Academy",
+    description:
+      "Browse all Viralstan Academy courses across Programs, Digital Marketing, Creative & Web with AI, Earn Online, and Amazon Seller tracks.",
+    path: "/courses",
+  }),
 };
 
 async function CoursesCatalogLoader({
@@ -28,12 +39,20 @@ async function CoursesCatalogLoader({
   ]);
 
   return (
+    <>
+      <JsonLd
+        data={itemListSchema(
+          "Viralstan Academy courses",
+          courses.map((c) => ({ name: c.title, path: `/courses/${c.slug}` })),
+        )}
+      />
     <CoursesCatalogClient
       categories={categories}
       courses={courses}
       initialCategory={params.category || "all"}
       initialQuery={params.q || ""}
     />
+    </>
   );
 }
 
@@ -42,6 +61,16 @@ export default function CoursesPage(props: {
 }) {
   return (
     <PageMotionWrapper>
+      <JsonLd
+        data={webPageSchema({
+          type: "CollectionPage",
+          path: "/courses",
+          name: "All Courses & Career Programs",
+          description:
+            "Browse all Viralstan Academy courses across Programs, Digital Marketing, Creative & Web with AI, Earn Online, and Amazon Seller tracks.",
+        })}
+      />
+      <Breadcrumbs visible={false} crumbs={[{ name: "Courses", path: "/courses" }]} />
       <CoursesHero />
       <div className="bg-gradient-to-b from-[#0b0b1a] via-[#EEF2FF] to-white">
       <div id="catalog" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-16 pt-24 sm:px-6 sm:pb-20 lg:px-8">
@@ -79,6 +108,13 @@ export default function CoursesPage(props: {
           </div>
         </div>
       </section>
+
+      <FaqSection
+        id="courses-faq"
+        eyebrow="Course FAQ"
+        title="Questions about our courses"
+        items={coursesFaqs}
+      />
     </PageMotionWrapper>
   );
 }

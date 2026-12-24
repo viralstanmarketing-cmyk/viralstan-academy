@@ -15,6 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/privacy-policy`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${baseUrl}/terms`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${baseUrl}/refund-policy`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${baseUrl}/editorial-policy`, changeFrequency: "yearly", priority: 0.3 },
   ];
 
   const courseRoutes: MetadataRoute.Sitemap = courses.map((course) => ({

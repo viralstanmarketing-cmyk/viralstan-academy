@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ArrowLeft, ArrowRight, Calendar, Clock, Sparkles } from "lucide-react";
+import { ArrowRight, Calendar, Clock, Sparkles } from "lucide-react";
 import { PageMotionWrapper } from "@/components/PageMotionWrapper";
 import { getPublicPostBySlug, getPublicPosts } from "@/lib/api-client";
-import { siteConfig } from "@/lib/site-config";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
+import { blogPostingSchema, pageSocial } from "@/lib/seo";
 
 export async function generateStaticParams() {
   const posts = await getPublicPosts();
@@ -31,9 +33,13 @@ export async function generateMetadata(props: {
       type: "article",
       title: post.title,
       description: post.excerpt,
+      url: `/blog/${post.slug}`,
       publishedTime: post.publishedAt,
+      modifiedTime: post.updatedAt,
+      section: post.category,
       authors: [post.authorName],
     },
+    twitter: pageSocial({ title: post.title, description: post.excerpt, path: `/blog/${post.slug}` }).twitter,
   };
 }
 
@@ -44,24 +50,6 @@ export default async function BlogDetailPage(props: {
   const post = await getPublicPostBySlug(slug);
   if (!post) notFound();
 
-  const articleJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: post.title,
-    description: post.excerpt,
-    datePublished: post.publishedAt,
-    dateModified: post.updatedAt,
-    author: {
-      "@type": "Person",
-      name: post.authorName,
-    },
-    publisher: {
-      "@type": "Organization",
-      name: siteConfig.name,
-      url: siteConfig.siteUrl,
-    },
-  };
-
   const paragraphs = post.content
     .split(/\n\n+/)
     .map((p) => p.trim())
@@ -69,10 +57,7 @@ export default async function BlogDetailPage(props: {
 
   return (
     <PageMotionWrapper>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
-      />
+      <JsonLd data={blogPostingSchema(post)} />
 
       <section className="relative -mt-[5rem] flex flex-col justify-center overflow-hidden bg-[#0b0b1a] pb-28 pt-[8.5rem] sm:pb-32 sm:pt-[9.5rem]">
         <div
@@ -83,13 +68,14 @@ export default async function BlogDetailPage(props: {
         <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-1/4 h-96 w-96 rounded-full bg-[#22d3ee]/20 blur-3xl" />
 
         <div className="relative z-10 mx-auto w-full max-w-4xl px-4 text-center sm:px-6">
-          <Link
-            href="/blog"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-white/80 transition hover:text-white"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Back to All Articles
-          </Link>
+          <Breadcrumbs
+            tone="dark"
+            className="flex justify-center"
+            crumbs={[
+              { name: "Blog", path: "/blog" },
+              { name: post.title, path: `/blog/${post.slug}` },
+            ]}
+          />
 
           <div className="mt-6 flex justify-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md">
@@ -125,6 +111,18 @@ export default async function BlogDetailPage(props: {
               <Clock className="h-4 w-4 text-[#22d3ee]" aria-hidden="true" />
               {post.readTime}
             </span>
+            {post.updatedAt && post.updatedAt !== post.publishedAt && (
+              <span className="inline-flex items-center gap-2">
+                Updated{" "}
+                <time dateTime={post.updatedAt}>
+                  {new Date(post.updatedAt).toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
+                </time>
+              </span>
+            )}
           </div>
         </div>
       </section>

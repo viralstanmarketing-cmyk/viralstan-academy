@@ -53,6 +53,19 @@ export const siteConfig = {
     mapDirectionsUrl:
       "https://www.google.com/maps/place/ViralStan+%7C+Digital+Marketing+Agency+in+Mohali/@30.7085628,76.684032,17z/data=!3m1!4b1!4m6!3m5!1s0x390feffc59c7ffc3:0xfb072e28d9468793!8m2!3d30.7085628!4d76.684032!16s%2Fg%2F11z3y0p5mm",
   },
+  /** Public social profiles, used for schema `sameAs`. Set NEXT_PUBLIC_SOCIAL_URLS="url1,url2". */
+  socialProfiles: (process.env.NEXT_PUBLIC_SOCIAL_URLS || "")
+    .split(",")
+    .map((u) => u.trim())
+    .filter(Boolean),
+  geo: { latitude: 30.7085628, longitude: 76.684032 },
+  address: {
+    streetAddress: "First Floor, Vista Business Tower, 103A, D270, Phase 8B, Industrial Area",
+    addressLocality: "Mohali",
+    addressRegion: "Punjab",
+    postalCode: "140307",
+    addressCountry: "IN",
+  },
   highlightsStrip: [
     "5 Career Tracks • 33 Practical Modules",
     "AI-Integrated Workflows in Every Batch",

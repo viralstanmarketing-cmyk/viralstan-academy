@@ -201,6 +201,9 @@ export function Footer() {
             <Link href="/refund-policy" className="transition-colors hover:text-[#6d3df0]">
               Refund Policy
             </Link>
+            <Link href="/editorial-policy" className="transition-colors hover:text-[#6d3df0]">
+              Editorial Policy
+            </Link>
             <Link href="/admin" className="text-[#94A3B8] transition-colors hover:text-[#6d3df0]">
               Staff Login
             </Link>

@@ -13,6 +13,9 @@ import {
   MapPin,
   MessageCircle,
 } from "lucide-react";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
+import { courseSchema, faqSchema, pageSocial } from "@/lib/seo";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { PageMotionWrapper } from "@/components/PageMotionWrapper";
 import { getPublicCourseBySlug, getPublicCourses } from "@/lib/api-client";
@@ -51,6 +54,11 @@ export async function generateMetadata(props: {
       description: course.shortSummary,
       url: `/courses/${course.slug}`,
     },
+    twitter: pageSocial({
+      title: `${course.title} | ${siteConfig.name}`,
+      description: course.shortSummary,
+      path: `/courses/${course.slug}`,
+    }).twitter,
   };
 }
 
@@ -67,32 +75,27 @@ export default async function CourseDetailPage(props: {
     notFound();
   }
 
-  const courseJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Course",
-    name: course.title,
-    description: course.description,
-    provider: {
-      "@type": "EducationalOrganization",
-      name: siteConfig.name,
-      sameAs: siteConfig.siteUrl,
-    },
-    courseMode: MODE_LABELS[course.mode],
-    educationalLevel: course.level,
-    url: `${siteConfig.siteUrl}/courses/${course.slug}`,
-    ...(course.imageUrl ? { image: course.imageUrl } : {}),
-  };
-
   const courseOptions = allCourses.map((c) => ({ id: c.id, title: c.title }));
 
   return (
     <PageMotionWrapper>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(courseJsonLd) }}
+      <JsonLd
+        data={[
+          courseSchema(course),
+          ...(course.faqs.length > 0
+            ? [faqSchema(course.faqs.map((f) => ({ question: f.question, answer: f.answer })))]
+            : []),
+        ]}
       />
 
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <Breadcrumbs
+          className="mb-5"
+          crumbs={[
+            { name: "Courses", path: "/courses" },
+            { name: course.title, path: `/courses/${course.slug}` },
+          ]}
+        />
         <Link
           href={`/courses?category=${course.categorySlug}`}
           className="inline-flex items-center gap-2 text-sm font-semibold text-[#2546F0] hover:underline"

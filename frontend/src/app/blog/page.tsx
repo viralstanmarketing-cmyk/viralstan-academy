@@ -1,6 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, Calendar, Clock, FileText, Sparkles, User } from "lucide-react";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { JsonLd } from "@/components/JsonLd";
+import { itemListSchema, pageSocial, webPageSchema } from "@/lib/seo";
 import { PageMotionWrapper } from "@/components/PageMotionWrapper";
 import { getPublicPosts } from "@/lib/api-client";
 
@@ -11,6 +14,12 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/blog",
   },
+  ...pageSocial({
+    title: "Blog & Career Guides | Viralstan Academy",
+    description:
+      "Practical guides on digital marketing careers, AI workflows, SEO, paid advertising, freelancing, and Amazon seller growth from Viralstan Academy.",
+    path: "/blog",
+  }),
 };
 
 export default async function BlogPage() {
@@ -18,6 +27,20 @@ export default async function BlogPage() {
 
   return (
     <PageMotionWrapper>
+      <JsonLd
+        data={[
+          webPageSchema({
+            type: "Blog",
+            path: "/blog",
+            name: "Viralstan Academy Blog",
+            description: "Guides, playbooks and career insights from Viralstan Academy mentors.",
+          }),
+          ...(posts.length
+            ? [itemListSchema("Blog articles", posts.map((p) => ({ name: p.title, path: `/blog/${p.slug}` })))]
+            : []),
+        ]}
+      />
+      <Breadcrumbs visible={false} crumbs={[{ name: "Blog", path: "/blog" }]} />
       <section className="relative -mt-[5rem] flex min-h-[56svh] flex-col justify-center overflow-hidden bg-[#0b0b1a] pb-24 pt-[8.5rem] sm:pb-28 sm:pt-[9.5rem]">
         <div
           aria-hidden="true"
