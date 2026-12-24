@@ -23,6 +23,7 @@ export interface CourseRecord {
   fee: string;
   level: string;
   badge: string | null;
+  imageUrl: string | null;
   outcomes: string[];
   syllabus: SyllabusModule[];
   faqs: CourseFaq[];

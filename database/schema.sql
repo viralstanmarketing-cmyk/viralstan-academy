@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS courses (
   fee VARCHAR(100) NOT NULL,
   level VARCHAR(80) NOT NULL DEFAULT 'Beginner to Advanced',
   badge VARCHAR(60) NULL,
+  image_url VARCHAR(500) NULL,
   outcomes JSON NOT NULL,
   syllabus JSON NOT NULL,
   faqs JSON NOT NULL,

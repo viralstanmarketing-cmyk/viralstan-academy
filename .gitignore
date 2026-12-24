@@ -13,10 +13,12 @@ next-env.d.ts
 !frontend/.env.example
 !backend/.env.example
 
-# Local dev fallback store when DATABASE_URL is unset
+# Local dev fallback store & local uploads
 .data/
 backend/.data/
 frontend/.data/
+backend/uploads/
+uploads/
 
 # OS & logs
 .DS_Store

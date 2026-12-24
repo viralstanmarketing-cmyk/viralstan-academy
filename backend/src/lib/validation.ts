@@ -108,6 +108,17 @@ export const courseMutationSchema = z.object({
     .optional()
     .nullable()
     .transform((v) => (v ? v : null)),
+  imageUrl: z
+    .string()
+    .trim()
+    .max(500, "Image URL must be under 500 characters.")
+    .refine(
+      (val) => !val || /^https?:\/\/.+/.test(val) || val.startsWith("/uploads/"),
+      "Image URL must be a valid http(s) URL or uploaded image path.",
+    )
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v : null)),
   outcomes: z.array(z.string().trim().min(2).max(240)).min(1),
   syllabus: z.array(syllabusModuleSchema).min(1),
   faqs: z.array(courseFaqSchema).default([]),

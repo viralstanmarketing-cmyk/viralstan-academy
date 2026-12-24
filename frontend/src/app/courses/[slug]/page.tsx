@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -79,6 +80,7 @@ export default async function CourseDetailPage(props: {
     courseMode: MODE_LABELS[course.mode],
     educationalLevel: course.level,
     url: `${siteConfig.siteUrl}/courses/${course.slug}`,
+    ...(course.imageUrl ? { image: course.imageUrl } : {}),
   };
 
   const courseOptions = allCourses.map((c) => ({ id: c.id, title: c.title }));
@@ -103,6 +105,19 @@ export default async function CourseDetailPage(props: {
           {/* Left Main Course Details */}
           <div className="space-y-10 lg:col-span-7">
             <div className="rounded-3xl border border-[#D8E0FB] bg-white p-6 shadow-xs sm:p-9">
+              {course.imageUrl && (
+                <div className="relative mb-6 aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#D8E0FB] bg-[#F4F6FF]">
+                  <Image
+                    src={course.imageUrl}
+                    alt={course.title}
+                    fill
+                    unoptimized
+                    priority
+                    className="object-cover"
+                  />
+                </div>
+              )}
+
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="rounded-full bg-[#E9EEFF] px-3.5 py-1 text-xs font-semibold text-[#2546F0]">
                   {course.categoryName}

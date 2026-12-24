@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, Clock, Laptop, MapPin, Search, X } from "lucide-react";
+import { ArrowRight, BookOpen, Clock, Laptop, MapPin, Search, X } from "lucide-react";
 import type { CategoryRecord, CourseRecord } from "@/lib/api-types";
 
 interface CoursesCatalogClientProps {
@@ -154,36 +155,62 @@ export function CoursesCatalogClient({
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.97 }}
                 transition={{ duration: 0.2 }}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#D8E0FB] bg-white p-6 shadow-xs transition hover:-translate-y-1 hover:border-[#2546F0]/40 hover:shadow-[0_18px_40px_-18px_rgba(37,70,240,0.35)]"
+                className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#D8E0FB] bg-white shadow-xs transition hover:-translate-y-1 hover:border-[#2546F0]/40 hover:shadow-[0_18px_40px_-18px_rgba(37,70,240,0.35)]"
               >
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#2546F0] via-[#7c3aed] to-[#ff2d75] opacity-0 transition-opacity group-hover:opacity-100"
+                  className="absolute inset-x-0 top-0 z-10 h-1 bg-gradient-to-r from-[#2546F0] via-[#7c3aed] to-[#ff2d75] opacity-0 transition-opacity group-hover:opacity-100"
                 />
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-full bg-[#E9EEFF] px-3 py-1 text-xs font-semibold text-[#2546F0]">
-                      {course.categoryName}
-                    </span>
-                    {course.badge && (
-                      <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
-                        {course.badge}
-                      </span>
+                  <Link
+                    href={`/courses/${course.slug}`}
+                    className="relative block aspect-[16/10] w-full overflow-hidden border-b border-[#E9EEFF] bg-gradient-to-br from-[#EEF2FF] via-[#F4F6FF] to-[#FDF2F8]"
+                  >
+                    {course.imageUrl ? (
+                      <Image
+                        src={course.imageUrl}
+                        alt={course.title}
+                        fill
+                        unoptimized
+                        className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-[#2546F0]/60">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/90 shadow-xs">
+                          <BookOpen className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#475569]">
+                          {course.categoryName}
+                        </span>
+                      </div>
                     )}
+                  </Link>
+
+                  <div className="p-6 pb-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="rounded-full bg-[#E9EEFF] px-3 py-1 text-xs font-semibold text-[#2546F0]">
+                        {course.categoryName}
+                      </span>
+                      {course.badge && (
+                        <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
+                          {course.badge}
+                        </span>
+                      )}
+                    </div>
+
+                    <h2 className="mt-4 font-display text-xl font-bold text-[#0F172A]">
+                      <Link href={`/courses/${course.slug}`} className="hover:text-[#2546F0]">
+                        {course.title}
+                      </Link>
+                    </h2>
+
+                    <p className="mt-2.5 text-sm leading-relaxed text-[#475569]">
+                      {course.shortSummary}
+                    </p>
                   </div>
-
-                  <h2 className="mt-4 font-display text-xl font-bold text-[#0F172A]">
-                    <Link href={`/courses/${course.slug}`} className="hover:text-[#2546F0]">
-                      {course.title}
-                    </Link>
-                  </h2>
-
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#475569]">
-                    {course.shortSummary}
-                  </p>
                 </div>
 
-                <div className="mt-6 border-t border-[#E9EEFF] pt-4">
+                <div className="mt-6 border-t border-[#E9EEFF] px-6 py-4">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-[#475569]">
                     <span className="inline-flex items-center gap-1.5">
                       <Clock className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />

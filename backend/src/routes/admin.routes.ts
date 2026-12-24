@@ -1,5 +1,7 @@
 import { Router } from "express";
+import multer from "multer";
 import { z } from "zod";
+import { env } from "../config/env";
 import {
   deleteCourseRecord,
   deletePostRecord,
@@ -9,6 +11,7 @@ import {
   upsertCourseRecord,
   upsertPostRecord,
 } from "../lib/repository";
+import { MAX_THUMBNAIL_BYTES, saveCourseThumbnail } from "../lib/uploads";
 import {
   courseMutationSchema,
   enquiryStatusSchema,
@@ -20,8 +23,52 @@ export const adminRouter = Router();
 
 adminRouter.use(requireAuth);
 
+const thumbnailUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_THUMBNAIL_BYTES,
+    files: 1,
+  },
+});
+
 const toggleOnlySchema = z.object({
   isPublished: z.boolean(),
+});
+
+adminRouter.post("/uploads/course-thumbnail", (req, res) => {
+  thumbnailUpload.single("thumbnail")(req, res, async (uploadErr) => {
+    if (uploadErr) {
+      if (uploadErr instanceof multer.MulterError && uploadErr.code === "LIMIT_FILE_SIZE") {
+        res.status(400).json({ error: "Image size must not exceed 5 MB." });
+        return;
+      }
+      res.status(400).json({
+        error: uploadErr instanceof Error ? uploadErr.message : "Invalid file upload.",
+      });
+      return;
+    }
+
+    if (!req.file) {
+      res.status(400).json({ error: "Please select an image file to upload." });
+      return;
+    }
+
+    try {
+      const saved = await saveCourseThumbnail(req.file.buffer, req.file.mimetype);
+      const baseUrl = env.publicBaseUrl || `${req.protocol}://${req.get("host")}`;
+      const imageUrl = `${baseUrl}${saved.relativePath}`;
+      res.status(201).json({
+        ok: true,
+        imageUrl,
+        filename: saved.filename,
+        format: saved.format,
+      });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : "Unable to process image upload.",
+      });
+    }
+  });
 });
 
 adminRouter.get("/overview", async (_req, res) => {
