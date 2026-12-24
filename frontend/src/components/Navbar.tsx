@@ -4,9 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { Menu, MessageCircle, PhoneCall, X } from "lucide-react";
+import { Menu, PhoneCall, X } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
-import { getWhatsAppUrl, siteConfig } from "@/lib/site-config";
+import { EnquiryModal } from "@/components/EnquiryModal";
+import type { CourseOption } from "@/components/EnquiryForm";
+import { siteConfig } from "@/lib/site-config";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -16,7 +18,7 @@ const navLinks = [
   { href: "/contact", label: "Contact" },
 ];
 
-export function Navbar() {
+export function Navbar({ courses = [] }: { courses?: CourseOption[] }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
 
@@ -52,21 +54,11 @@ export function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <a
-            href={getWhatsAppUrl()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden items-center gap-1.5 rounded-full border border-white/80 xl:inline-flex bg-white/55 px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-[inset_0_1px_0_white] transition hover:bg-white/85 hover:text-[#2546F0]"
-          >
-            <MessageCircle className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-            WhatsApp
-          </a>
-          <Link
-            href="/contact#enquiry-form"
-            className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-gradient-to-br from-[#4965ff] via-[#2546F0] to-[#1935c9] whitespace-nowrap px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(37,70,240,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_24px_rgba(37,70,240,0.32)]"
-          >
-            Enquire Now
-          </Link>
+          <EnquiryModal
+            courses={courses}
+            triggerLabel="Enquire Now"
+            triggerClassName="inline-flex items-center gap-2 rounded-full border border-white/25 bg-gradient-to-br from-[#4965ff] via-[#2546F0] to-[#1935c9] whitespace-nowrap px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(37,70,240,0.28),inset_0_1px_0_rgba(255,255,255,0.45)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_24px_rgba(37,70,240,0.32)]"
+          />
         </div>
 
         <button
@@ -113,7 +105,7 @@ export function Navbar() {
                 );
               })}
 
-              <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#E2E8F0] pt-4">
+              <div className="mt-3 border-t border-[#E2E8F0] pt-4">
                 <a
                   href={siteConfig.contact.phoneHref}
                   className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D8E0FB] bg-[#F4F6FF] px-3 py-2.5 text-sm font-semibold text-[#0F172A]"
@@ -121,23 +113,12 @@ export function Navbar() {
                   <PhoneCall className="h-4 w-4 text-[#2546F0]" aria-hidden="true" />
                   Call Us
                 </a>
-                <a
-                  href={getWhatsAppUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold text-white"
-                >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  WhatsApp
-                </a>
               </div>
-              <Link
-                href="/contact#enquiry-form"
-                onClick={() => setMobileOpen(false)}
-                className="mt-2 inline-flex items-center justify-center rounded-xl bg-[#2546F0] px-4 py-3 text-sm font-semibold text-white"
-              >
-                Book Free Course Counselling
-              </Link>
+              <EnquiryModal
+                courses={courses}
+                triggerLabel="Book Free Course Counselling"
+                triggerClassName="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2546F0] px-4 py-3 text-sm font-semibold text-white"
+              />
             </nav>
           </motion.div>
         )}

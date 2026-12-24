@@ -49,9 +49,9 @@ export const siteConfig = {
     timings: "Mon – Sat, 9:30 AM – 6:30 PM IST",
     teachingModes: "Online Live + Mohali Classroom Batches",
     mapEmbedUrl:
-      "https://www.openstreetmap.org/export/embed.html?bbox=76.6780%2C30.6940%2C76.7250%2C30.7280&layer=mapnik",
+      "https://www.google.com/maps?q=30.7085628,76.684032&z=17&hl=en&output=embed",
     mapDirectionsUrl:
-      "https://www.openstreetmap.org/?mlat=30.7046&mlon=76.7179#map=14/30.7046/76.7179",
+      "https://www.google.com/maps/place/ViralStan+%7C+Digital+Marketing+Agency+in+Mohali/@30.7085628,76.684032,17z/data=!3m1!4b1!4m6!3m5!1s0x390feffc59c7ffc3:0xfb072e28d9468793!8m2!3d30.7085628!4d76.684032!16s%2Fg%2F11z3y0p5mm",
   },
   highlightsStrip: [
     "5 Career Tracks • 33 Practical Modules",

@@ -1,6 +1,9 @@
 import { Suspense } from "react";
+import Link from "next/link";
+import { getWhatsAppUrl } from "@/lib/site-config";
 import type { Metadata } from "next";
 import { CoursesCatalogClient } from "@/components/CoursesCatalogClient";
+import { CoursesHero } from "@/components/CoursesHero";
 import { PageMotionWrapper } from "@/components/PageMotionWrapper";
 import { getPublicCategories, getPublicCourses } from "@/lib/api-client";
 
@@ -39,21 +42,10 @@ export default function CoursesPage(props: {
 }) {
   return (
     <PageMotionWrapper>
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2546F0]">
-            Course Catalog
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-[#0F172A] sm:text-5xl">
-            Explore all career &amp; skill courses
-          </h1>
-          <p className="mt-4 text-base leading-relaxed text-[#475569] sm:text-lg">
-            Filter by track or search any tool or topic—from flagship Digital Marketing with AI to
-            focused Google Ads, Meta Ads, Shopify, Freelancing, and Amazon Seller modules.
-          </p>
-        </div>
-
-        <div className="mt-10">
+      <CoursesHero />
+      <div className="bg-gradient-to-b from-[#0b0b1a] via-[#EEF2FF] to-white">
+      <div id="catalog" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-16 pt-24 sm:px-6 sm:pb-20 lg:px-8">
+        <div>
           <Suspense
             fallback={
               <div className="rounded-3xl border border-[#D8E0FB] bg-white p-10 text-center text-sm text-[#475569]">
@@ -65,6 +57,28 @@ export default function CoursesPage(props: {
           </Suspense>
         </div>
       </div>
+      </div>
+
+      <section className="px-4 pb-16 sm:px-6 lg:px-8">
+        <div className="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] bg-[#0b0b1a] px-6 py-12 text-center sm:px-12">
+          <div aria-hidden="true" className="pointer-events-none absolute -left-16 bottom-0 h-64 w-64 rounded-full bg-[#ff2d75]/25 blur-3xl" />
+          <div aria-hidden="true" className="pointer-events-none absolute -right-16 top-0 h-64 w-64 rounded-full bg-[#22d3ee]/20 blur-3xl" />
+          <h2 className="relative font-display text-2xl font-bold text-white sm:text-4xl">
+            Not sure which course <span className="accent-serif">fits you?</span>
+          </h2>
+          <p className="relative mx-auto mt-3 max-w-xl text-sm text-white/75 sm:text-base">
+            Talk to our counsellors and get a free course recommendation based on your goals.
+          </p>
+          <div className="relative mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <a href={getWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className="hero-cta-primary">
+              Get Free Guidance
+            </a>
+            <Link href="/contact" className="hero-cta-secondary">
+              Contact Us
+            </Link>
+          </div>
+        </div>
+      </section>
     </PageMotionWrapper>
   );
 }

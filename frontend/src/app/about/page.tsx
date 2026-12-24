@@ -2,12 +2,14 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import {
   ArrowRight,
+  Award,
+  BookOpen,
+  Layers,
   ArrowUpRight,
   CheckCircle2,
   Clock,
   Compass,
   MapPin,
-  PhoneCall,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -15,9 +17,8 @@ import { AboutHeroAndStrip } from "@/components/AboutHeroAndStrip";
 import { EnquiryModal } from "@/components/EnquiryModal";
 import { HomeEffects } from "@/components/HomeEffects";
 import { TeachingApproachGrid } from "@/components/TeachingApproachGrid";
-import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { getPublicCategories, getPublicCourses } from "@/lib/api-client";
-import { getWhatsAppUrl, siteConfig } from "@/lib/site-config";
+import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: "About Us & Trainers",
@@ -73,6 +74,28 @@ export default async function AboutPage() {
         totalCoursesCount={allCourses.length}
         categoriesCount={categories.length}
       />
+
+      {/* Stats band */}
+      <section aria-label="Academy at a glance" className="!pt-0 !pb-0 -mt-10 sm:-mt-14">
+        <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {[
+              { icon: BookOpen, value: allCourses.length > 0 ? `${allCourses.length}` : "Practical", label: "Career courses", tone: "text-[#2546F0] bg-[#2546F0]/10" },
+              { icon: Layers, value: categories.length > 0 ? `${categories.length}` : "Focused", label: "Learning tracks", tone: "text-[#8b5cf6] bg-[#8b5cf6]/10" },
+              { icon: MapPin, value: "Online + Mohali", label: "Live & classroom batches", tone: "text-[#ff2d75] bg-[#ff2d75]/10" },
+              { icon: Compass, value: "Weekly", label: "Doubt clinics included", tone: "text-[#0D9488] bg-[#0D9488]/10" },
+            ].map(({ icon: Icon, value, label, tone }) => (
+              <div key={label} className="rounded-3xl p-5 text-center sm:p-6">
+                <span className={`mx-auto inline-flex h-11 w-11 items-center justify-center rounded-2xl ${tone}`}>
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="mt-3 font-display text-xl font-bold tracking-tight text-[#0B1120] sm:text-2xl">{value}</p>
+                <p className="mt-0.5 text-xs font-medium text-[#475569] sm:text-sm">{label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Section 2: Academy Story & Who We Train */}
       <section>
@@ -149,9 +172,9 @@ export default async function AboutPage() {
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8b5cf6]">
                   Who We Train
                 </p>
-                <ul className="mt-4 space-y-3 text-sm text-[#334155]">
+                <ul className="mt-4 divide-y divide-[#E2E8F0]/70 text-sm text-[#334155] [&>li]:py-3 [&>li:first-child]:pt-0 [&>li:last-child]:pb-0">
                   {learnerProfiles.map((item) => (
-                    <li key={item} className="flex items-start gap-3">
+                    <li key={item} className="flex items-start gap-3 font-medium">
                       <CheckCircle2
                         className="mt-0.5 h-4 w-4 shrink-0 text-[#ff2d75]"
                         aria-hidden="true"
@@ -193,76 +216,110 @@ export default async function AboutPage() {
       {/* Section 4: Mentors & Trainers */}
       <section>
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="max-w-2xl">
+          <div className="mx-auto max-w-2xl text-center">
+            <div className="flex justify-center">
               <Eyebrow>Mentors &amp; Trainers</Eyebrow>
-              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-[#0B1120] sm:text-5xl">
-                Learn from hands-on <span className="accent-serif">practitioners.</span>
-              </h2>
-              <p className="mt-3 text-sm text-[#475569] sm:text-base">
-                Trainer profiles below are configured in our academy directory and ready to be
-                updated with final faculty bios before launch.
-              </p>
             </div>
-
-            <div className="glass-pill inline-flex items-center gap-2 self-start rounded-full px-4 py-2 text-xs font-semibold text-[#0F172A]">
+            <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-[#0B1120] sm:text-5xl">
+              Learn from hands-on <span className="accent-serif">practitioners.</span>
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#475569] sm:text-base">
+              Our mentors run real campaigns, audits, and storefronts—so every session is built on
+              what works today, not on outdated slides.
+            </p>
+            <div className="glass-pill mt-5 inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-[#0F172A]">
               <Compass className="h-4 w-4 text-[#ff2d75]" aria-hidden="true" />
               Weekly Doubt Clinics Included
             </div>
           </div>
 
-          <div className="mt-10 grid gap-6 md:grid-cols-2">
-            {siteConfig.trainers.map((trainer) => (
-              <article
-                key={trainer.name}
-                className="flex flex-col gap-5 rounded-3xl p-7 sm:flex-row sm:items-start"
-              >
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ff2d75] via-[#8b5cf6] to-[#2546F0] font-display text-lg font-bold text-white shadow-[0_10px_24px_-8px_rgba(139,92,246,0.55)]">
-                  {trainer.initials}
-                </div>
-                <div>
-                  <h3 className="font-display text-xl font-bold text-[#0B1120]">
-                    {trainer.name}
-                  </h3>
-                  <p className="text-sm font-semibold text-[#8b5cf6]">{trainer.role}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-full bg-[#E9EEFF] px-3 py-1 font-semibold text-[#2546F0]">
-                      {trainer.specialty}
-                    </span>
-                    <span className="font-medium text-[#475569]">{trainer.experience}</span>
+          <div className="mt-12 grid gap-6 md:grid-cols-2">
+            {siteConfig.trainers.map((trainer, i) => {
+              const g = [
+                "from-[#ff2d75] via-[#8b5cf6] to-[#2546F0]",
+                "from-[#2546F0] via-[#38BDF8] to-[#22d3ee]",
+                "from-[#8b5cf6] via-[#d946ef] to-[#ff2d75]",
+                "from-[#0D9488] via-[#22d3ee] to-[#2546F0]",
+              ][i % 4];
+              const skills = trainer.specialty
+                .split(/,|&/)
+                .map((t) => t.trim())
+                .filter(Boolean);
+              return (
+                <article
+                  key={trainer.name}
+                  className="relative flex flex-col overflow-hidden rounded-3xl p-0"
+                >
+                  <div className={`relative h-24 bg-gradient-to-br ${g}`}>
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 opacity-30 [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"
+                    />
                   </div>
-                  <p className="mt-3 text-sm leading-relaxed text-[#475569]">{trainer.bio}</p>
-                </div>
-              </article>
-            ))}
+
+                  <div className="px-7 pb-7">
+                    <div
+                      className={`-mt-10 flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br ${g} font-display text-2xl font-bold text-white shadow-[0_14px_30px_-10px_rgba(76,60,200,0.55)] ring-4 ring-white`}
+                    >
+                      {trainer.initials}
+                    </div>
+
+                    <h3 className="mt-4 font-display text-xl font-bold text-[#0B1120]">
+                      {trainer.name}
+                    </h3>
+                    <p className="mt-0.5 text-sm font-semibold text-[#8b5cf6]">{trainer.role}</p>
+
+                    <p className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-[#334155]">
+                      <Award className="h-4 w-4 text-[#ff2d75]" aria-hidden="true" />
+                      {trainer.experience}
+                    </p>
+
+                    <p className="mt-3 text-sm leading-relaxed text-[#475569]">{trainer.bio}</p>
+
+                    <div className="mt-5 flex flex-wrap gap-2 border-t border-[#E2E8F0]/70 pt-4">
+                      {skills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="rounded-full bg-[#E9EEFF] px-3 py-1 text-xs font-semibold text-[#2546F0]"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* Section 5: Closing Call-To-Action matching Home */}
       <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-        <div className="glass-card relative grid gap-8 overflow-hidden rounded-[2rem] p-7 text-[#0F172A] shadow-[0_24px_70px_rgba(67,76,180,0.16)] sm:p-10 lg:grid-cols-12 lg:items-center lg:p-12">
-          <div className="lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#C8D3FF] bg-white/80 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#2546F0]">
+        <div className="relative overflow-hidden rounded-[2rem] bg-[#0b0b1a] p-7 text-center text-white shadow-[0_24px_70px_rgba(67,76,180,0.3)] sm:p-12 lg:p-16">
+          <div aria-hidden="true" className="pointer-events-none absolute -left-20 bottom-0 h-72 w-72 rounded-full bg-[#ff2d75]/25 blur-3xl" />
+          <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-10 h-72 w-72 rounded-full bg-[#22d3ee]/20 blur-3xl" />
+          <div className="relative mx-auto max-w-3xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-white backdrop-blur-md">
               Campus Demo &amp; Counselling
             </span>
-            <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-[#0B1120] sm:text-4xl">
+            <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
               Want to visit the campus or{" "}
-              <span className="accent-serif">attend a demo?</span>
+              <span className="accent-serif text-white">attend a demo?</span>
             </h2>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#475569] sm:text-base">
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
               Speak with our admissions team to explore upcoming batch timings and find the right
               track for your background—whether online live or in our Mohali classroom.
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
               <EnquiryModal
                 courses={courseOptions}
                 triggerLabel="Book Free Counselling"
-                triggerClassName="results-cta cursor-pointer"
+                triggerClassName="hero-cta-primary cursor-pointer"
               />
               <Link
                 href="/courses"
-                className="inline-flex items-center gap-2 rounded-full border border-[#D8E0FB] bg-white px-6 py-3.5 text-sm font-semibold text-[#0F172A] transition hover:border-[#2546F0] hover:text-[#2546F0]"
+                className="hero-cta-secondary"
               >
                 Explore All Courses
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -270,33 +327,6 @@ export default async function AboutPage() {
             </div>
           </div>
 
-          <div className="rounded-3xl p-6 lg:col-span-5">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8b5cf6]">
-              Talk Directly
-            </p>
-            <h3 className="mt-2 font-display text-xl font-bold text-[#0B1120]">
-              Connect with Admissions
-            </h3>
-            <p className="mt-1.5 text-sm text-[#475569]">{siteConfig.contact.timings}</p>
-            <div className="mt-5 flex flex-col gap-3">
-              <a
-                href={siteConfig.contact.phoneHref}
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-5 py-3 text-sm font-semibold text-[#0F172A] transition hover:border-[#2546F0] hover:text-[#2546F0]"
-              >
-                <PhoneCall className="h-4 w-4 text-[#2546F0]" aria-hidden="true" />
-                {siteConfig.contact.phoneDisplay}
-              </a>
-              <a
-                href={getWhatsAppUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700"
-              >
-                <WhatsAppIcon className="h-4 w-4" />
-                Chat on WhatsApp
-              </a>
-            </div>
-          </div>
         </div>
       </section>
     </div>

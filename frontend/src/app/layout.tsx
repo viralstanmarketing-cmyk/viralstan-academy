@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Space_Grotesk, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { MotionProvider } from "@/components/MotionProvider";
-import { Navbar } from "@/components/Navbar";
+import { SiteNavbar } from "@/components/SiteNavbar";
 import { Footer } from "@/components/Footer";
 import { HideOnAdmin } from "@/components/HideOnAdmin";
 import { FloatingCallButton } from "@/components/FloatingCallButton";
@@ -77,7 +77,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         <MotionProvider>
-          <Navbar />
+          <SiteNavbar />
           <main id="main-content" className="flex-1">
             {children}
           </main>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, Calendar, Clock, User } from "lucide-react";
+import { ArrowRight, Calendar, Clock, FileText, Sparkles, User } from "lucide-react";
 import { PageMotionWrapper } from "@/components/PageMotionWrapper";
 import { getPublicPosts } from "@/lib/api-client";
 
@@ -18,32 +18,68 @@ export default async function BlogPage() {
 
   return (
     <PageMotionWrapper>
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#2546F0]">
+      <section className="relative -mt-[5rem] flex min-h-[56svh] flex-col justify-center overflow-hidden bg-[#0b0b1a] pb-24 pt-[8.5rem] sm:pb-28 sm:pt-[9.5rem]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_32rem_at_50%_10%,rgba(139,92,246,0.22),transparent_65%),linear-gradient(180deg,rgba(11,11,26,0.65)_0%,#0b0b1a_100%)]"
+        />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-24 bottom-0 h-96 w-96 rounded-full bg-[#ff2d75]/25 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-1/4 h-96 w-96 rounded-full bg-[#22d3ee]/20 blur-3xl" />
+
+        <div className="relative z-10 mx-auto w-full max-w-4xl px-4 text-center sm:px-6">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md">
+            <Sparkles className="h-3.5 w-3.5 text-[#ff7aa8]" aria-hidden="true" />
             Academy Blog
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-bold tracking-tight text-[#0F172A] sm:text-5xl">
-            Guides, playbooks &amp; career insights
+          </div>
+          <h1 className="mt-6 font-display text-4xl font-bold leading-[1.06] tracking-[-0.04em] text-white sm:text-6xl lg:text-[4.25rem]">
+            Guides, playbooks &amp; <span className="accent-serif text-white">career insights.</span>
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-[#475569] sm:text-lg">
+          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-white/80 sm:text-lg">
             Actionable articles written by our mentors to help learners, freelancers, and business
             owners make smarter decisions in digital marketing and e-commerce.
           </p>
         </div>
+      </section>
 
-        {posts.length === 0 && (
-          <p className="mt-10 rounded-2xl border border-[#D8E0FB] bg-white p-8 text-center text-[#475569]">
-            New articles are coming soon. Check back shortly.
-          </p>
-        )}
+      <div className="bg-gradient-to-b from-[#0b0b1a] via-[#EEF2FF] to-white">
+        <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+          {posts.length === 0 && (
+            <div className="relative z-10 -mt-12 mx-auto flex max-w-2xl flex-col items-center rounded-[1.75rem] border border-[#D8E0FB] bg-white px-6 py-12 text-center shadow-[0_24px_60px_-24px_rgba(37,70,240,0.35)] sm:py-14">
+              <span className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-[#2546F0] to-[#7c3aed] text-white shadow-lg shadow-[#2546F0]/30">
+                <FileText className="h-8 w-8" aria-hidden="true" />
+              </span>
+              <h2 className="mt-5 font-display text-2xl font-bold text-[#0F172A]">
+                Fresh articles are on the way
+              </h2>
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-[#475569]">
+                We haven&apos;t published any articles yet. Meanwhile, explore our courses or talk
+                to our team about your career goals.
+              </p>
+              <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row">
+                <Link
+                  href="/courses"
+                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#2546F0] to-[#7c3aed] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-[#2546F0]/25 transition hover:opacity-90"
+                >
+                  Explore Courses
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/contact"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#D8E0FB] bg-white px-6 py-3 text-sm font-semibold text-[#0F172A] transition hover:border-[#2546F0] hover:text-[#2546F0]"
+                >
+                  Contact Us
+                </Link>
+              </div>
+            </div>
+          )}
 
-        <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="relative z-10 -mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {posts.map((post) => (
             <article
               key={post.id}
-              className="flex flex-col justify-between rounded-3xl border border-[#D8E0FB] bg-white p-7 shadow-xs transition hover:-translate-y-0.5 hover:border-[#2546F0]/40 hover:shadow-md"
+              className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#D8E0FB] bg-white p-7 shadow-xs transition hover:-translate-y-1 hover:border-[#2546F0]/40 hover:shadow-[0_18px_40px_-18px_rgba(37,70,240,0.35)]"
             >
+              <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#2546F0] via-[#7c3aed] to-[#ff2d75] opacity-0 transition-opacity group-hover:opacity-100" />
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-full bg-[#E9EEFF] px-3 py-1 text-xs font-semibold text-[#2546F0]">
@@ -88,6 +124,7 @@ export default async function BlogPage() {
               </Link>
             </article>
           ))}
+        </div>
         </div>
       </div>
     </PageMotionWrapper>
