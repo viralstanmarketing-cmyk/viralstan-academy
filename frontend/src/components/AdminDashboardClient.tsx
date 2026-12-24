@@ -5,16 +5,26 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
+  Calendar,
+  CheckCircle2,
+  Clock,
   Database,
   Edit3,
+  ExternalLink,
   Eye,
   EyeOff,
   FileText,
+  GraduationCap,
+  IndianRupee,
+  Laptop,
   LogOut,
+  MapPin,
+  Monitor,
   PhoneCall,
   Plus,
   Search,
   Trash2,
+  User,
   Users,
   X,
 } from "lucide-react";
@@ -121,6 +131,13 @@ export function AdminDashboardClient({
     title: string;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Preview modal state
+  const [previewTarget, setPreviewTarget] = useState<
+    | { kind: "course"; course: CourseRecord; isUnsavedDraft?: boolean }
+    | { kind: "post"; post: PostRecord; isUnsavedDraft?: boolean }
+    | null
+  >(null);
 
   function notify(msg: string) {
     setToast(msg);
@@ -415,6 +432,74 @@ export function AdminDashboardClient({
     } finally {
       setDeleting(false);
     }
+  }
+
+  function openCourseDraftPreview() {
+    const cat = initialCategories.find((c) => c.id === cCategoryId) ?? initialCategories[0];
+    const outcomes = cOutcomesText
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const syllabus = cSyllabusText
+      .split("\n")
+      .map((line, i) => {
+        const parts = line.split("|").map((p) => p.trim());
+        return {
+          module: parts[0] || `Module 0${i + 1}`,
+          title: parts[1] || "Core Training",
+          topics: (parts[2] || "Practical hands-on session")
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean),
+        };
+      })
+      .filter((m) => m.title);
+
+    const draftCourse: CourseRecord = {
+      id: editingCourse?.id || "draft-preview",
+      slug: cSlug || slugify(cTitle) || "course-preview",
+      title: cTitle || "Untitled Course",
+      shortSummary: cSummary || "No short summary added yet.",
+      description: cDescription || "No course description added yet.",
+      categoryId: cat?.id || "",
+      categorySlug: cat?.slug || "programs",
+      categoryName: cat?.name || "Course",
+      duration: cDuration || "TBD",
+      mode: cMode,
+      fee: cFee || "TBD",
+      level: cLevel || "Beginner to Intermediate",
+      badge: cBadge || null,
+      outcomes: outcomes.length > 0 ? outcomes : ["Hands-on practical training"],
+      syllabus:
+        syllabus.length > 0
+          ? syllabus
+          : [{ module: "Module 01", title: "Core Curriculum", topics: ["Guided workshops"] }],
+      faqs: editingCourse?.faqs ?? [],
+      isFeatured: cFeatured,
+      isPublished: cPublished,
+      order: editingCourse?.order ?? courses.length + 1,
+      createdAt: editingCourse?.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    setPreviewTarget({ kind: "course", course: draftCourse, isUnsavedDraft: true });
+  }
+
+  function openPostDraftPreview() {
+    const draftPost: PostRecord = {
+      id: editingPost?.id || "draft-post-preview",
+      slug: pSlug || slugify(pTitle) || "post-preview",
+      title: pTitle || "Untitled Blog Post",
+      excerpt: pExcerpt || "No excerpt added yet.",
+      content: pContent || "No article body added yet.",
+      category: pCategory || "Career Guide",
+      authorName: pAuthor || adminName,
+      readTime: pReadTime || "5 min read",
+      isPublished: pPublished,
+      publishedAt: editingPost?.publishedAt || new Date().toISOString(),
+      createdAt: editingPost?.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    setPreviewTarget({ kind: "post", post: draftPost, isUnsavedDraft: true });
   }
 
   const enquiryCounts = {
@@ -782,6 +867,14 @@ export function AdminDashboardClient({
                           <div className="inline-flex items-center gap-2">
                             <button
                               type="button"
+                              onClick={() => setPreviewTarget({ kind: "course", course })}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0] hover:text-[#2546F0]"
+                            >
+                              <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+                              Preview
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => toggleCoursePublish(course)}
                               className="inline-flex items-center gap-1 rounded-full border border-[#D8E0FB] px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0]"
                             >
@@ -876,6 +969,14 @@ export function AdminDashboardClient({
                       {post.authorName} &bull; {post.readTime}
                     </span>
                     <div className="inline-flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewTarget({ kind: "post", post })}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-3.5 py-1.5 font-semibold text-[#0F172A] hover:border-[#2546F0] hover:text-[#2546F0]"
+                      >
+                        <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+                        Preview
+                      </button>
                       <button
                         type="button"
                         onClick={() => openEditPostModal(post)}
@@ -1102,21 +1203,31 @@ export function AdminDashboardClient({
                 </label>
               </div>
 
-              <div className="flex justify-end gap-3 border-t border-[#E9EEFF] pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E9EEFF] pt-4">
                 <button
                   type="button"
-                  onClick={() => setShowCourseModal(false)}
-                  className="rounded-full border border-[#D8E0FB] px-5 py-2.5 text-sm font-semibold text-[#0F172A]"
+                  onClick={openCourseDraftPreview}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-4 py-2.5 text-sm font-semibold text-[#0F172A] hover:border-[#2546F0] hover:text-[#2546F0]"
                 >
-                  Cancel
+                  <Monitor className="h-4 w-4" aria-hidden="true" />
+                  Preview Draft
                 </button>
-                <button
-                  type="submit"
-                  disabled={savingCourse}
-                  className="rounded-full bg-[#2546F0] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#1A35C9] disabled:opacity-60"
-                >
-                  {savingCourse ? "Saving..." : "Save Course"}
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowCourseModal(false)}
+                    className="rounded-full border border-[#D8E0FB] px-5 py-2.5 text-sm font-semibold text-[#0F172A]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingCourse}
+                    className="rounded-full bg-[#2546F0] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#1A35C9] disabled:opacity-60"
+                  >
+                    {savingCourse ? "Saving..." : "Save Course"}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -1240,21 +1351,31 @@ export function AdminDashboardClient({
                 Publish on website
               </label>
 
-              <div className="flex justify-end gap-3 border-t border-[#E9EEFF] pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E9EEFF] pt-4">
                 <button
                   type="button"
-                  onClick={() => setShowPostModal(false)}
-                  className="rounded-full border border-[#D8E0FB] px-5 py-2.5 text-sm font-semibold text-[#0F172A]"
+                  onClick={openPostDraftPreview}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-4 py-2.5 text-sm font-semibold text-[#0F172A] hover:border-[#2546F0] hover:text-[#2546F0]"
                 >
-                  Cancel
+                  <Monitor className="h-4 w-4" aria-hidden="true" />
+                  Preview Draft
                 </button>
-                <button
-                  type="submit"
-                  disabled={savingPost}
-                  className="rounded-full bg-[#2546F0] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#1A35C9] disabled:opacity-60"
-                >
-                  {savingPost ? "Saving..." : "Save Post"}
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowPostModal(false)}
+                    className="rounded-full border border-[#D8E0FB] px-5 py-2.5 text-sm font-semibold text-[#0F172A]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingPost}
+                    className="rounded-full bg-[#2546F0] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#1A35C9] disabled:opacity-60"
+                  >
+                    {savingPost ? "Saving..." : "Save Post"}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -1311,6 +1432,288 @@ export function AdminDashboardClient({
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                 {deleting ? "Deleting..." : "Yes, Delete"}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* PREVIEW MODAL */}
+      {previewTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={
+            previewTarget.kind === "course" ? "Course Preview" : "Blog Post Preview"
+          }
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
+          onMouseDown={(e) => e.target === e.currentTarget && setPreviewTarget(null)}
+        >
+          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl bg-[#F4F6FF] shadow-2xl">
+            {/* Preview Topbar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8E0FB] bg-white px-6 py-4">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E9EEFF] px-3 py-1 text-xs font-semibold text-[#2546F0]">
+                  <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+                  {previewTarget.kind === "course" ? "Course Preview" : "Blog Post Preview"}
+                </span>
+                {previewTarget.isUnsavedDraft && (
+                  <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+                    Unsaved Draft
+                  </span>
+                )}
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    (
+                      previewTarget.kind === "course"
+                        ? previewTarget.course.isPublished
+                        : previewTarget.post.isPublished
+                    )
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-slate-200 text-slate-700"
+                  }`}
+                >
+                  {previewTarget.kind === "course"
+                    ? previewTarget.course.isPublished
+                      ? "Visible on Site"
+                      : "Hidden"
+                    : previewTarget.post.isPublished
+                      ? "Published"
+                      : "Draft"}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {!previewTarget.isUnsavedDraft &&
+                  (previewTarget.kind === "course"
+                    ? previewTarget.course.isPublished
+                    : previewTarget.post.isPublished) && (
+                    <a
+                      href={
+                        previewTarget.kind === "course"
+                          ? `/courses/${previewTarget.course.slug}`
+                          : `/blog/${previewTarget.post.slug}`
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#2546F0] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#1A35C9]"
+                    >
+                      Open Live Page
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+
+                {!previewTarget.isUnsavedDraft && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (previewTarget.kind === "course") {
+                        openEditCourseModal(previewTarget.course);
+                      } else {
+                        openEditPostModal(previewTarget.post);
+                      }
+                      setPreviewTarget(null);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-[#D8E0FB] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0]"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Edit
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setPreviewTarget(null)}
+                  aria-label="Close preview"
+                  className="rounded-full p-2 text-slate-500 hover:bg-[#F4F6FF]"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Preview Body */}
+            <div className="overflow-y-auto p-6 sm:p-8">
+              {previewTarget.kind === "course" ? (
+                <div className="space-y-6">
+                  <div className="rounded-3xl border border-[#D8E0FB] bg-white p-6 sm:p-8">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-[#E9EEFF] px-3.5 py-1 text-xs font-semibold text-[#2546F0]">
+                        {previewTarget.course.categoryName}
+                      </span>
+                      {previewTarget.course.badge && (
+                        <span className="rounded-full bg-sky-100 px-3.5 py-1 text-xs font-semibold text-sky-800">
+                          {previewTarget.course.badge}
+                        </span>
+                      )}
+                    </div>
+
+                    <h2 className="mt-4 font-display text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+                      {previewTarget.course.title}
+                    </h2>
+                    <p className="mt-2 text-sm font-medium text-[#2546F0]">
+                      /courses/{previewTarget.course.slug}
+                    </p>
+                    <p className="mt-4 text-sm leading-relaxed text-[#475569] sm:text-base">
+                      {previewTarget.course.description}
+                    </p>
+
+                    <div className="mt-6 grid gap-4 rounded-2xl border border-[#D8E0FB] bg-[#F4F6FF]/80 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                      <div className="flex items-start gap-2.5">
+                        <Clock className="mt-0.5 h-4 w-4 text-[#2546F0]" aria-hidden="true" />
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+                            Duration
+                          </p>
+                          <p className="font-display text-sm font-bold text-[#0F172A]">
+                            {previewTarget.course.duration}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        {previewTarget.course.mode === "ONLINE" ? (
+                          <Laptop className="mt-0.5 h-4 w-4 text-[#2546F0]" aria-hidden="true" />
+                        ) : (
+                          <MapPin className="mt-0.5 h-4 w-4 text-[#2546F0]" aria-hidden="true" />
+                        )}
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+                            Mode
+                          </p>
+                          <p className="font-display text-sm font-bold text-[#0F172A]">
+                            {previewTarget.course.mode === "ONLINE"
+                              ? "Online Live"
+                              : previewTarget.course.mode === "CLASSROOM"
+                                ? "Classroom (Mohali)"
+                                : "Online + Classroom"}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <IndianRupee
+                          className="mt-0.5 h-4 w-4 text-[#2546F0]"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+                            Fee
+                          </p>
+                          <p className="font-display text-sm font-bold text-[#0F172A]">
+                            {previewTarget.course.fee}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-2.5">
+                        <GraduationCap
+                          className="mt-0.5 h-4 w-4 text-[#2546F0]"
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#475569]">
+                            Level
+                          </p>
+                          <p className="font-display text-sm font-bold text-[#0F172A]">
+                            {previewTarget.course.level}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-3xl border border-[#D8E0FB] bg-white p-6">
+                    <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                      What learners will build
+                    </h3>
+                    <ul className="mt-4 space-y-2.5">
+                      {previewTarget.course.outcomes.map((item) => (
+                        <li key={item} className="flex items-start gap-2.5 text-sm text-[#334155]">
+                          <CheckCircle2
+                            className="mt-0.5 h-4 w-4 shrink-0 text-[#2546F0]"
+                            aria-hidden="true"
+                          />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="rounded-3xl border border-[#D8E0FB] bg-white p-6">
+                    <h3 className="font-display text-lg font-bold text-[#0F172A]">
+                      Course Syllabus
+                    </h3>
+                    <div className="mt-4 space-y-3">
+                      {previewTarget.course.syllabus.map((mod) => (
+                        <div
+                          key={mod.module}
+                          className="rounded-2xl border border-[#D8E0FB] bg-[#F4F6FF]/60 p-4"
+                        >
+                          <p className="text-xs font-bold uppercase tracking-wider text-[#2546F0]">
+                            {mod.module}
+                          </p>
+                          <h4 className="mt-1 font-display text-base font-bold text-[#0F172A]">
+                            {mod.title}
+                          </h4>
+                          <ul className="mt-2 space-y-1.5 text-sm text-[#475569]">
+                            {mod.topics.map((topic) => (
+                              <li key={topic} className="flex items-start gap-2">
+                                <span
+                                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2546F0]"
+                                  aria-hidden="true"
+                                />
+                                <span>{topic}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  <div className="rounded-3xl border border-[#D8E0FB] bg-white p-6 sm:p-8">
+                    <span className="rounded-full bg-[#E9EEFF] px-3.5 py-1 text-xs font-semibold text-[#2546F0]">
+                      {previewTarget.post.category}
+                    </span>
+                    <h2 className="mt-4 font-display text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+                      {previewTarget.post.title}
+                    </h2>
+                    <p className="mt-2 text-sm font-medium text-[#2546F0]">
+                      /blog/{previewTarget.post.slug}
+                    </p>
+                    <p className="mt-3 text-base leading-relaxed text-[#475569]">
+                      {previewTarget.post.excerpt}
+                    </p>
+                    <div className="mt-5 flex flex-wrap items-center gap-5 border-t border-[#E9EEFF] pt-4 text-xs text-[#475569]">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                        <User className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
+                        {previewTarget.post.authorName}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
+                        {new Date(previewTarget.post.publishedAt).toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
+                        {previewTarget.post.readTime}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4 rounded-3xl border border-[#D8E0FB] bg-white p-6 text-sm leading-relaxed text-[#1E293B] sm:p-8 sm:text-base">
+                    {previewTarget.post.content
+                      .split(/\n\n+/)
+                      .map((p) => p.trim())
+                      .filter(Boolean)
+                      .map((para, idx) => (
+                        <p key={idx}>{para}</p>
+                      ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
