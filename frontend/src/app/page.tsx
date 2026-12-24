@@ -1,8 +1,10 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
   Award,
+  BookOpen,
   Briefcase,
   CheckCircle2,
   Clock,
@@ -240,31 +242,57 @@ async function HomeContent() {
           {featuredCourses.map((course) => (
             <article
               key={course.id}
-              className="flex flex-col justify-between rounded-3xl p-6 shadow-xs transition hover:border-[#2546F0]/40 hover:shadow-md"
+              className="group flex flex-col justify-between overflow-hidden rounded-3xl shadow-xs transition hover:border-[#2546F0]/40 hover:shadow-md"
             >
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-[#E9EEFF] px-3 py-1 text-xs font-semibold text-[#2546F0]">
-                    {course.categoryName}
-                  </span>
-                  {course.badge && (
-                    <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
-                      {course.badge}
-                    </span>
+                <Link
+                  href={`/courses/${course.slug}`}
+                  className="relative block aspect-[16/10] w-full overflow-hidden border-b border-[#E9EEFF] bg-gradient-to-br from-[#EEF2FF] via-[#F4F6FF] to-[#FDF2F8]"
+                >
+                  {course.imageUrl ? (
+                    <Image
+                      src={course.imageUrl}
+                      alt={course.title}
+                      fill
+                      unoptimized
+                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-[#2546F0]/60">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/90 shadow-xs">
+                        <BookOpen className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#475569]">
+                        {course.categoryName}
+                      </span>
+                    </div>
                   )}
-                </div>
+                </Link>
 
-                <h3 className="mt-4 font-display text-xl font-bold text-[#0F172A]">
-                  <Link href={`/courses/${course.slug}`} className="hover:text-[#2546F0]">
-                    {course.title}
-                  </Link>
-                </h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#475569]">
-                  {course.shortSummary}
-                </p>
+                <div className="p-6 pb-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-[#E9EEFF] px-3 py-1 text-xs font-semibold text-[#2546F0]">
+                      {course.categoryName}
+                    </span>
+                    {course.badge && (
+                      <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
+                        {course.badge}
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 className="mt-4 font-display text-xl font-bold text-[#0F172A]">
+                    <Link href={`/courses/${course.slug}`} className="hover:text-[#2546F0]">
+                      {course.title}
+                    </Link>
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#475569]">
+                    {course.shortSummary}
+                  </p>
+                </div>
               </div>
 
-              <div className="mt-6 flex items-center justify-between border-t border-[#E9EEFF] pt-4 text-sm">
+              <div className="mt-6 flex items-center justify-between border-t border-[#E9EEFF] px-6 py-4 text-sm">
                 <span className="inline-flex items-center gap-1.5 font-medium text-[#475569]">
                   <Clock className="h-4 w-4 text-[#2546F0]" aria-hidden="true" />
                   {course.duration}

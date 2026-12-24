@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -13,7 +14,13 @@ export function createApp() {
 
   app.set("trust proxy", 1);
 
-  app.use(helmet());
+  fs.mkdirSync(env.uploadDir, { recursive: true });
+
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+    }),
+  );
   app.use(
     cors({
       origin(origin, callback) {
@@ -36,6 +43,15 @@ export function createApp() {
 
   app.use(cookieParser());
   app.use(express.json({ limit: "1mb" }));
+
+  // Serve persistent uploaded course thumbnails with long-lived cache headers
+  app.use(
+    "/uploads",
+    express.static(env.uploadDir, {
+      maxAge: "7d",
+      immutable: true,
+    }),
+  );
 
   app.use("/api", publicRouter);
   app.use("/api/auth", authRouter);

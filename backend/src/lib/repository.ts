@@ -6,6 +6,10 @@ import type { RowDataPacket } from "mysql2/promise";
 import { env } from "../config/env";
 import { isDatabaseConfigured, pool } from "./db";
 import {
+  deleteLocalCourseThumbnailFile,
+  extractLocalCourseThumbnailFilename,
+} from "./uploads";
+import {
   seedCategories,
   seedCourses,
   seedPosts,
@@ -33,6 +37,7 @@ export interface CourseRecord {
   fee: string;
   level: string;
   badge: string | null;
+  imageUrl: string | null;
   outcomes: string[];
   syllabus: SyllabusModule[];
   faqs: CourseFaq[];
@@ -95,6 +100,7 @@ interface CourseRow extends RowDataPacket {
   fee: string;
   level: string;
   badge: string | null;
+  image_url: string | null;
   outcomes: unknown;
   syllabus: unknown;
   faqs: unknown;
@@ -193,6 +199,7 @@ function mapCourseRow(row: CourseRow): CourseRecord {
     fee: row.fee,
     level: row.level,
     badge: row.badge,
+    imageUrl: row.image_url ?? null,
     outcomes: parseJsonField<string[]>(row.outcomes, []),
     syllabus: parseJsonField<SyllabusModule[]>(row.syllabus, []),
     faqs: parseJsonField<CourseFaq[]>(row.faqs, []),
@@ -260,6 +267,7 @@ function createInitialStore(): DevStore {
       fee: c.fee,
       level: c.level,
       badge: c.badge,
+      imageUrl: null,
       outcomes: c.outcomes,
       syllabus: c.syllabus,
       faqs: c.faqs,
@@ -367,7 +375,7 @@ export async function getPublicCourses(filters?: {
       `SELECT
         c.id, c.slug, c.title, c.short_summary, c.description, c.category_id,
         cat.slug AS category_slug, cat.name AS category_name,
-        c.duration, c.mode, c.fee, c.level, c.badge,
+        c.duration, c.mode, c.fee, c.level, c.badge, c.image_url,
         c.outcomes, c.syllabus, c.faqs,
         c.is_featured, c.is_published, c.sort_order,
         c.created_at, c.updated_at
@@ -431,7 +439,7 @@ export async function getPublicCourseBySlug(slug: string): Promise<CourseRecord 
       `SELECT
         c.id, c.slug, c.title, c.short_summary, c.description, c.category_id,
         cat.slug AS category_slug, cat.name AS category_name,
-        c.duration, c.mode, c.fee, c.level, c.badge,
+        c.duration, c.mode, c.fee, c.level, c.badge, c.image_url,
         c.outcomes, c.syllabus, c.faqs,
         c.is_featured, c.is_published, c.sort_order,
         c.created_at, c.updated_at
@@ -445,7 +453,7 @@ export async function getPublicCourseBySlug(slug: string): Promise<CourseRecord 
   }
 
   const store = readDevStore();
-  return store.courses.find((c) => c.slug === slug && c.isPublished) ?? null;
+  return store.courses.map((c) => ({ ...c, imageUrl: c.imageUrl ?? null })).find((c) => c.slug === slug && c.isPublished) ?? null;
 }
 
 export async function getPublicPosts(): Promise<PostRecord[]> {
@@ -681,6 +689,7 @@ export async function upsertCourseRecord(data: {
   fee: string;
   level: string;
   badge: string | null;
+  imageUrl: string | null;
   outcomes: string[];
   syllabus: SyllabusModule[];
   faqs: CourseFaq[];
@@ -694,10 +703,11 @@ export async function upsertCourseRecord(data: {
     const faqsJson = JSON.stringify(data.faqs);
 
     if (data.id) {
+      const existing = await fetchCourseById(data.id);
       await pool.execute(
         `UPDATE courses SET
           title = ?, slug = ?, category_id = ?, short_summary = ?, description = ?,
-          duration = ?, mode = ?, fee = ?, level = ?, badge = ?,
+          duration = ?, mode = ?, fee = ?, level = ?, badge = ?, image_url = ?,
           outcomes = ?, syllabus = ?, faqs = ?,
           is_featured = ?, is_published = ?, sort_order = ?
          WHERE id = ?`,
@@ -712,6 +722,7 @@ export async function upsertCourseRecord(data: {
           data.fee,
           data.level,
           data.badge,
+          data.imageUrl,
           outcomesJson,
           syllabusJson,
           faqsJson,
@@ -723,6 +734,18 @@ export async function upsertCourseRecord(data: {
       );
       const updated = await fetchCourseById(data.id);
       if (!updated) throw new Error("Course not found");
+      if (existing?.imageUrl && existing.imageUrl !== data.imageUrl) {
+        const oldFile = extractLocalCourseThumbnailFilename(existing.imageUrl);
+        if (oldFile) {
+          const [refs] = await pool.execute<RowDataPacket[]>(
+            "SELECT id FROM courses WHERE image_url = ? LIMIT 1",
+            [existing.imageUrl],
+          );
+          if (refs.length === 0) {
+            await deleteLocalCourseThumbnailFile(oldFile);
+          }
+        }
+      }
       return updated;
     }
 
@@ -730,10 +753,10 @@ export async function upsertCourseRecord(data: {
     await pool.execute(
       `INSERT INTO courses
         (id, title, slug, category_id, short_summary, description,
-         duration, mode, fee, level, badge,
+         duration, mode, fee, level, badge, image_url,
          outcomes, syllabus, faqs,
          is_featured, is_published, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         data.title,
@@ -746,6 +769,7 @@ export async function upsertCourseRecord(data: {
         data.fee,
         data.level,
         data.badge,
+        data.imageUrl,
         outcomesJson,
         syllabusJson,
         faqsJson,
@@ -766,6 +790,7 @@ export async function upsertCourseRecord(data: {
   if (data.id) {
     const idx = store.courses.findIndex((c) => c.id === data.id);
     if (idx === -1) throw new Error("Course not found");
+    const prevImageUrl = store.courses[idx].imageUrl ?? null;
     store.courses[idx] = {
       ...store.courses[idx],
       title: data.title,
@@ -780,6 +805,7 @@ export async function upsertCourseRecord(data: {
       fee: data.fee,
       level: data.level,
       badge: data.badge,
+      imageUrl: data.imageUrl,
       outcomes: data.outcomes,
       syllabus: data.syllabus,
       faqs: data.faqs,
@@ -789,6 +815,12 @@ export async function upsertCourseRecord(data: {
       updatedAt: now,
     };
     writeDevStore(store);
+    if (prevImageUrl && prevImageUrl !== data.imageUrl) {
+      const oldFile = extractLocalCourseThumbnailFilename(prevImageUrl);
+      if (oldFile && !store.courses.some((c) => c.imageUrl === prevImageUrl)) {
+        await deleteLocalCourseThumbnailFile(oldFile);
+      }
+    }
     return store.courses[idx];
   }
 
@@ -806,6 +838,7 @@ export async function upsertCourseRecord(data: {
     fee: data.fee,
     level: data.level,
     badge: data.badge,
+    imageUrl: data.imageUrl,
     outcomes: data.outcomes,
     syllabus: data.syllabus,
     faqs: data.faqs,
@@ -948,20 +981,35 @@ export async function upsertPostRecord(data: {
 
 export async function deleteCourseRecord(id: string): Promise<boolean> {
   if (isDatabaseConfigured() && pool) {
-    const [existing] = await pool.execute<RowDataPacket[]>(
-      "SELECT id FROM courses WHERE id = ? LIMIT 1",
-      [id],
-    );
-    if (existing.length === 0) return false;
+    const existing = await fetchCourseById(id);
+    if (!existing) return false;
     await pool.execute("DELETE FROM courses WHERE id = ?", [id]);
+    if (existing.imageUrl) {
+      const oldFile = extractLocalCourseThumbnailFilename(existing.imageUrl);
+      if (oldFile) {
+        const [refs] = await pool.execute<RowDataPacket[]>(
+          "SELECT id FROM courses WHERE image_url = ? LIMIT 1",
+          [existing.imageUrl],
+        );
+        if (refs.length === 0) {
+          await deleteLocalCourseThumbnailFile(oldFile);
+        }
+      }
+    }
     return true;
   }
 
   const store = readDevStore();
-  const prevLen = store.courses.length;
+  const target = store.courses.find((c) => c.id === id);
+  if (!target) return false;
   store.courses = store.courses.filter((c) => c.id !== id);
-  if (store.courses.length === prevLen) return false;
   writeDevStore(store);
+  if (target.imageUrl) {
+    const oldFile = extractLocalCourseThumbnailFilename(target.imageUrl);
+    if (oldFile && !store.courses.some((c) => c.imageUrl === target.imageUrl)) {
+      await deleteLocalCourseThumbnailFile(oldFile);
+    }
+  }
   return true;
 }
 

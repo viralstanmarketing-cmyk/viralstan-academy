@@ -31,7 +31,9 @@ Split full-stack application for **Viralstan Academy**:
 │
 ├── database/
 │   ├── schema.sql            # Non-destructive CREATE TABLE IF NOT EXISTS for MySQL
-│   └── seed.sql              # Non-destructive INSERT ... ON DUPLICATE KEY UPDATE for categories, courses & posts
+│   ├── seed.sql              # Non-destructive INSERT ... ON DUPLICATE KEY UPDATE for categories, courses & posts
+│   └── migrations/
+│       └── 001_add_course_image_url.sql # Non-destructive migration adding courses.image_url
 │
 └── frontend/                 # Next.js 16 App Router UI (port 3000)
     ├── src/
@@ -61,7 +63,8 @@ Split full-stack application for **Viralstan Academy**:
    ```
 2. Open **phpMyAdmin** (or `mysql` CLI) and import/run:
    1. `database/schema.sql` (creates `categories`, `courses`, `enquiries`, `posts`, and `admin_users` safely with `IF NOT EXISTS`)
-   2. `database/seed.sql` (upserts the 5 categories, 33 courses, and 3 blog posts without deleting existing rows)
+   2. `database/migrations/001_add_course_image_url.sql` (only needed when upgrading an existing database created before course thumbnails)
+   3. `database/seed.sql` (upserts the 5 categories, 33 courses, and 3 blog posts without deleting existing rows)
 3. Seed your staff admin login account (hashed with `bcryptjs`) from `backend/`:
    ```bash
    cd backend
@@ -137,7 +140,7 @@ npm run build
 npm start
 ```
 
-> **Hostinger Git Deployment Note**: Set the **Root directory** of the frontend web app to `frontend`, keep Node.js at `22.x`, and set `BACKEND_URL` and `NEXT_PUBLIC_API_URL` in Hostinger Environment Variables. If `frontend` and `backend` are hosted on different domains, set `CORS_ORIGINS` and `COOKIE_CROSS_SITE="true"` in `backend/.env` (over HTTPS).
+> **Hostinger Git Deployment Note**: Set the **Root directory** of the frontend web app to `frontend`, keep Node.js at `22.x`, and set `BACKEND_URL` and `NEXT_PUBLIC_API_URL` in Hostinger Environment Variables. If `frontend` and `backend` are hosted on different domains, set `CORS_ORIGINS` and `COOKIE_CROSS_SITE="true"` in `backend/.env` (over HTTPS). For persistent uploaded course thumbnails that survive Git redeployments, set `UPLOAD_DIR` in `backend/.env` to a directory outside the Git deployment folder (e.g. `/home/USERNAME/viralstan-uploads`) and `PUBLIC_BASE_URL` to your backend domain (e.g. `https://api.viralstanacademy.com`).
 
 ---
 
@@ -154,6 +157,7 @@ npm start
 - `POST /api/auth/logout` — Clears admin session cookie
 - `GET /api/auth/me` — Returns authenticated admin user
 - `GET /api/admin/overview` — Protected admin dashboard payload
+- `POST /api/admin/uploads/course-thumbnail` — Upload JPG, PNG, or WebP course thumbnail (max 5 MB)
 - `POST /api/admin/courses`, `PATCH /api/admin/courses/:id`, & `DELETE /api/admin/courses/:id` — Create, edit, hide/publish, or delete courses
 - `PATCH /api/admin/enquiries/:id` — Update enquiry status (`NEW`, `CONTACTED`, `ENROLLED`) & notes
 - `POST /api/admin/posts`, `PATCH /api/admin/posts/:id`, & `DELETE /api/admin/posts/:id` — Create, edit, or delete blog posts

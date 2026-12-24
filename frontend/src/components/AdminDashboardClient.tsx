@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,8 +16,10 @@ import {
   EyeOff,
   FileText,
   GraduationCap,
+  ImageIcon,
   IndianRupee,
   Laptop,
+  Loader2,
   LogOut,
   MapPin,
   Monitor,
@@ -24,6 +27,7 @@ import {
   Plus,
   Search,
   Trash2,
+  Upload,
   User,
   Users,
   X,
@@ -105,6 +109,11 @@ export function AdminDashboardClient({
   const [cFee, setCFee] = useState("₹14,999");
   const [cLevel, setCLevel] = useState("Beginner to Intermediate");
   const [cBadge, setCBadge] = useState("");
+  const [cImageUrl, setCImageUrl] = useState("");
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [isDraggingImage, setIsDraggingImage] = useState(false);
+  const [imageUploadError, setImageUploadError] = useState<string | null>(null);
+  const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const [cOutcomesText, setCOutcomesText] = useState("");
   const [cSyllabusText, setCSyllabusText] = useState("");
   const [cFeatured, setCFeatured] = useState(false);
@@ -216,6 +225,8 @@ export function AdminDashboardClient({
     setCFee("₹14,999");
     setCLevel("Beginner to Intermediate");
     setCBadge("");
+    setCImageUrl("");
+    setImageUploadError(null);
     setCOutcomesText(
       "Master practical workflows\nBuild a mentor-reviewed portfolio project",
     );
@@ -239,6 +250,8 @@ export function AdminDashboardClient({
     setCFee(course.fee);
     setCLevel(course.level);
     setCBadge(course.badge || "");
+    setCImageUrl(course.imageUrl || "");
+    setImageUploadError(null);
     setCOutcomesText(course.outcomes.join("\n"));
     setCSyllabusText(
       course.syllabus
@@ -248,6 +261,45 @@ export function AdminDashboardClient({
     setCFeatured(course.isFeatured);
     setCPublished(course.isPublished);
     setShowCourseModal(true);
+  }
+
+  async function handleThumbnailFile(file: File) {
+    setImageUploadError(null);
+    const allowed = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+    if (!allowed.includes(file.type.toLowerCase())) {
+      setImageUploadError("Only JPG, PNG, and WebP images are allowed.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setImageUploadError("Image size must be 5 MB or less.");
+      return;
+    }
+
+    setUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append("thumbnail", file);
+
+      const res = await fetch(`${getPublicApiUrl()}/api/admin/uploads/course-thumbnail`, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        imageUrl?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.imageUrl) {
+        setImageUploadError(data.error || "Failed to upload course thumbnail.");
+        return;
+      }
+      setCImageUrl(data.imageUrl);
+      notify("Thumbnail uploaded.");
+    } catch {
+      setImageUploadError("Network error while uploading image.");
+    } finally {
+      setUploadingImage(false);
+    }
   }
 
   async function saveCourse(e: React.FormEvent) {
@@ -285,6 +337,7 @@ export function AdminDashboardClient({
         fee: cFee,
         level: cLevel,
         badge: cBadge || null,
+        imageUrl: cImageUrl || null,
         outcomes: outcomes.length > 0 ? outcomes : ["Hands-on practical training"],
         syllabus:
           syllabus.length > 0
@@ -469,6 +522,7 @@ export function AdminDashboardClient({
       fee: cFee || "TBD",
       level: cLevel || "Beginner to Intermediate",
       badge: cBadge || null,
+      imageUrl: cImageUrl || null,
       outcomes: outcomes.length > 0 ? outcomes : ["Hands-on practical training"],
       syllabus:
         syllabus.length > 0
@@ -844,8 +898,27 @@ export function AdminDashboardClient({
                     {filteredCourses.map((course) => (
                       <tr key={course.id} className="hover:bg-[#F4F6FF]/50">
                         <td className="px-5 py-4">
-                          <p className="font-display font-bold text-[#0F172A]">{course.title}</p>
-                          <p className="text-xs text-[#475569]">/courses/{course.slug}</p>
+                          <div className="flex items-center gap-3">
+                            {course.imageUrl ? (
+                              <div className="relative h-10 w-16 shrink-0 overflow-hidden rounded-lg border border-[#D8E0FB] bg-[#F4F6FF]">
+                                <Image
+                                  src={course.imageUrl}
+                                  alt={course.title}
+                                  fill
+                                  unoptimized
+                                  className="object-cover"
+                                />
+                              </div>
+                            ) : (
+                              <div className="flex h-10 w-16 shrink-0 items-center justify-center rounded-lg border border-dashed border-[#D8E0FB] bg-[#F4F6FF] text-slate-400">
+                                <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                              </div>
+                            )}
+                            <div>
+                              <p className="font-display font-bold text-[#0F172A]">{course.title}</p>
+                              <p className="text-xs text-[#475569]">/courses/{course.slug}</p>
+                            </div>
+                          </div>
                         </td>
                         <td className="px-5 py-4 text-[#334155]">{course.categoryName}</td>
                         <td className="px-5 py-4 text-[#334155]">
@@ -1132,6 +1205,130 @@ export function AdminDashboardClient({
                     className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm"
                   />
                 </div>
+              </div>
+
+              {/* Course Thumbnail Uploader */}
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#0F172A]">
+                  Course Thumbnail{" "}
+                  <span className="font-normal text-[#475569]">
+                    (JPG, PNG, or WebP &bull; Max 5 MB)
+                  </span>
+                </label>
+
+                <input
+                  ref={thumbnailInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void handleThumbnailFile(file);
+                    e.target.value = "";
+                  }}
+                />
+
+                {cImageUrl ? (
+                  <div className="overflow-hidden rounded-2xl border border-[#D8E0FB] bg-[#F4F6FF]/50">
+                    <div className="relative aspect-[16/9] w-full bg-slate-100">
+                      <Image
+                        src={cImageUrl}
+                        alt="Course thumbnail preview"
+                        fill
+                        unoptimized
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#D8E0FB] bg-white px-4 py-3">
+                      <span className="truncate text-xs text-[#475569]">{cImageUrl}</span>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={uploadingImage}
+                          onClick={() => thumbnailInputRef.current?.click()}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0] hover:text-[#2546F0] disabled:opacity-60"
+                        >
+                          {uploadingImage ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          ) : (
+                            <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                          )}
+                          Replace Image
+                        </button>
+                        <button
+                          type="button"
+                          disabled={uploadingImage}
+                          onClick={() => {
+                            setCImageUrl("");
+                            setImageUploadError(null);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => !uploadingImage && thumbnailInputRef.current?.click()}
+                    onKeyDown={(e) => {
+                      if ((e.key === "Enter" || e.key === " ") && !uploadingImage) {
+                        e.preventDefault();
+                        thumbnailInputRef.current?.click();
+                      }
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDraggingImage(true);
+                    }}
+                    onDragLeave={() => setIsDraggingImage(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDraggingImage(false);
+                      const file = e.dataTransfer.files?.[0];
+                      if (file) void handleThumbnailFile(file);
+                    }}
+                    className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-7 text-center transition ${
+                      isDraggingImage
+                        ? "border-[#2546F0] bg-[#E9EEFF]/60"
+                        : "border-[#CBD5E1] bg-[#F4F6FF]/50 hover:border-[#2546F0]/60 hover:bg-[#F4F6FF]"
+                    }`}
+                  >
+                    {uploadingImage ? (
+                      <>
+                        <Loader2
+                          className="h-7 w-7 animate-spin text-[#2546F0]"
+                          aria-hidden="true"
+                        />
+                        <p className="mt-2 text-sm font-semibold text-[#0F172A]">
+                          Uploading thumbnail...
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E9EEFF] text-[#2546F0]">
+                          <Upload className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <p className="mt-3 text-sm font-semibold text-[#0F172A]">
+                          Click to upload or drag &amp; drop
+                        </p>
+                        <p className="mt-1 text-xs text-[#475569]">
+                          Recommended 16:9 &bull; JPG, PNG, or WebP up to 5 MB
+                        </p>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {imageUploadError && (
+                  <p role="alert" className="mt-2 text-xs font-semibold text-rose-600">
+                    {imageUploadError}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -1536,6 +1733,17 @@ export function AdminDashboardClient({
               {previewTarget.kind === "course" ? (
                 <div className="space-y-6">
                   <div className="rounded-3xl border border-[#D8E0FB] bg-white p-6 sm:p-8">
+                    {previewTarget.course.imageUrl && (
+                      <div className="relative mb-6 aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[#D8E0FB] bg-[#F4F6FF]">
+                        <Image
+                          src={previewTarget.course.imageUrl}
+                          alt={previewTarget.course.title}
+                          fill
+                          unoptimized
+                          className="object-cover"
+                        />
+                      </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full bg-[#E9EEFF] px-3.5 py-1 text-xs font-semibold text-[#2546F0]">
                         {previewTarget.course.categoryName}

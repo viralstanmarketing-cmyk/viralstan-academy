@@ -1,3 +1,4 @@
+import path from "node:path";
 import "dotenv/config";
 
 const defaultJwtDevSecret = "dev-only-viralstan-academy-jwt-secret-change-in-prod";
@@ -15,6 +16,10 @@ export const env = {
     .split(",")
     .map((o) => o.trim())
     .filter(Boolean),
+  uploadDir: process.env.UPLOAD_DIR?.trim()
+    ? path.resolve(process.env.UPLOAD_DIR.trim())
+    : path.resolve(process.cwd(), "uploads"),
+  publicBaseUrl: (process.env.PUBLIC_BASE_URL || "").trim().replace(/\/+$/, ""),
   adminSeedEmail: (
     process.env.ADMIN_SEED_EMAIL || "support@viralstanacademy.com"
   ).toLowerCase(),
