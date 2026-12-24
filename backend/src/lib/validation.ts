@@ -64,16 +64,20 @@ export const enquirySchema = z.object({
   startedAt: z.number().optional(),
 });
 
-export const enquiryStatusSchema = z.object({
-  status: z.enum(["NEW", "CONTACTED", "ENROLLED"]),
-  notes: z
-    .string()
-    .trim()
-    .max(1000)
-    .optional()
-    .nullable()
-    .transform((v) => (v ? v : null)),
-});
+export const enquiryStatusSchema = z
+  .object({
+    status: z.enum(["NEW", "CONTACTED", "ENROLLED"]).optional(),
+    notes: z
+      .string()
+      .trim()
+      .max(1000, "Staff notes must be under 1000 characters.")
+      .optional()
+      .nullable()
+      .transform((v) => (v === undefined ? undefined : v ? v : null)),
+  })
+  .refine((data) => data.status !== undefined || data.notes !== undefined, {
+    message: "Provide at least status or notes to update.",
+  });
 
 export const syllabusModuleSchema = z.object({
   module: z.string().trim().min(1).max(60),

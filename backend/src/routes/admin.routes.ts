@@ -4,7 +4,9 @@ import { z } from "zod";
 import { env } from "../config/env";
 import {
   deleteCourseRecord,
+  deleteEnquiryRecord,
   deletePostRecord,
+  getAdminEnquiries,
   getAdminOverviewData,
   toggleCoursePublishedRecord,
   updateEnquiryStatusRecord,
@@ -159,8 +161,13 @@ adminRouter.delete("/courses/:id", async (req, res) => {
 });
 
 adminRouter.get("/enquiries", async (_req, res) => {
-  const overview = await getAdminOverviewData();
-  res.json({ enquiries: overview.enquiries });
+  try {
+    const enquiries = await getAdminEnquiries();
+    res.json({ enquiries });
+  } catch (err) {
+    console.error("List enquiries error:", err);
+    res.status(500).json({ error: "Unable to load enquiries." });
+  }
 });
 
 adminRouter.patch("/enquiries/:id", async (req, res) => {
@@ -168,21 +175,40 @@ adminRouter.patch("/enquiries/:id", async (req, res) => {
   const parsed = enquiryStatusSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({
-      error: parsed.error.issues[0]?.message || "Invalid enquiry status update.",
+      error: parsed.error.issues[0]?.message || "Invalid enquiry update.",
     });
     return;
   }
 
-  const updated = await updateEnquiryStatusRecord(
-    id,
-    parsed.data.status,
-    parsed.data.notes ?? null,
-  );
-  if (!updated) {
-    res.status(404).json({ error: "Enquiry not found" });
-    return;
+  try {
+    const updated = await updateEnquiryStatusRecord(id, {
+      status: parsed.data.status,
+      notes: parsed.data.notes,
+    });
+    if (!updated) {
+      res.status(404).json({ error: "Enquiry not found" });
+      return;
+    }
+    res.json({ enquiry: updated });
+  } catch (err) {
+    console.error("Update enquiry error:", err);
+    res.status(500).json({ error: "Unable to update enquiry." });
   }
-  res.json({ enquiry: updated });
+});
+
+adminRouter.delete("/enquiries/:id", async (req, res) => {
+  const id = String(req.params.id);
+  try {
+    const deleted = await deleteEnquiryRecord(id);
+    if (!deleted) {
+      res.status(404).json({ error: "Enquiry not found" });
+      return;
+    }
+    res.json({ ok: true, id });
+  } catch (err) {
+    console.error("Delete enquiry error:", err);
+    res.status(500).json({ error: "Unable to delete enquiry." });
+  }
 });
 
 adminRouter.post("/posts", async (req, res) => {

@@ -617,21 +617,48 @@ export async function createEnquiryRecord(input: {
   return record;
 }
 
+export async function getAdminEnquiries(): Promise<EnquiryRecord[]> {
+  if (isDatabaseConfigured() && pool) {
+    const [enquiryRows] = await pool.execute<EnquiryRow[]>(
+      `SELECT id, name, mobile, email, city, course_id, course_name,
+              message, source_page, status, notes, created_at, updated_at
+       FROM enquiries
+       ORDER BY created_at DESC`,
+    );
+    return enquiryRows.map(mapEnquiryRow);
+  }
+
+  const store = readDevStore();
+  return [...store.enquiries].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+}
+
 export async function updateEnquiryStatusRecord(
   id: string,
-  status: EnquiryStatusType,
-  notes: string | null,
+  updates: {
+    status?: EnquiryStatusType;
+    notes?: string | null;
+  },
 ): Promise<EnquiryRecord | null> {
   if (isDatabaseConfigured() && pool) {
-    const [existing] = await pool.execute<RowDataPacket[]>(
-      "SELECT id FROM enquiries WHERE id = ? LIMIT 1",
+    const [existingRows] = await pool.execute<EnquiryRow[]>(
+      `SELECT id, name, mobile, email, city, course_id, course_name,
+              message, source_page, status, notes, created_at, updated_at
+       FROM enquiries
+       WHERE id = ?
+       LIMIT 1`,
       [id],
     );
-    if (existing.length === 0) return null;
+    const existing = existingRows[0];
+    if (!existing) return null;
+
+    const nextStatus = updates.status ?? existing.status;
+    const nextNotes = updates.notes !== undefined ? updates.notes : existing.notes;
 
     await pool.execute(
       "UPDATE enquiries SET status = ?, notes = ? WHERE id = ?",
-      [status, notes, id],
+      [nextStatus, nextNotes, id],
     );
 
     const [rows] = await pool.execute<EnquiryRow[]>(
@@ -648,14 +675,34 @@ export async function updateEnquiryStatusRecord(
   const store = readDevStore();
   const idx = store.enquiries.findIndex((e) => e.id === id);
   if (idx === -1) return null;
+  const current = store.enquiries[idx];
   store.enquiries[idx] = {
-    ...store.enquiries[idx],
-    status,
-    notes,
+    ...current,
+    status: updates.status ?? current.status,
+    notes: updates.notes !== undefined ? updates.notes : current.notes,
     updatedAt: new Date().toISOString(),
   };
   writeDevStore(store);
   return store.enquiries[idx];
+}
+
+export async function deleteEnquiryRecord(id: string): Promise<boolean> {
+  if (isDatabaseConfigured() && pool) {
+    const [existing] = await pool.execute<RowDataPacket[]>(
+      "SELECT id FROM enquiries WHERE id = ? LIMIT 1",
+      [id],
+    );
+    if (existing.length === 0) return false;
+    await pool.execute("DELETE FROM enquiries WHERE id = ?", [id]);
+    return true;
+  }
+
+  const store = readDevStore();
+  const prevLen = store.enquiries.length;
+  store.enquiries = store.enquiries.filter((e) => e.id !== id);
+  if (store.enquiries.length === prevLen) return false;
+  writeDevStore(store);
+  return true;
 }
 
 async function fetchCourseById(id: string): Promise<CourseRecord | null> {

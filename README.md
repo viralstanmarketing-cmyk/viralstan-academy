@@ -159,5 +159,5 @@ npm start
 - `GET /api/admin/overview` — Protected admin dashboard payload
 - `POST /api/admin/uploads/course-thumbnail` — Upload JPG, PNG, or WebP course thumbnail (max 5 MB)
 - `POST /api/admin/courses`, `PATCH /api/admin/courses/:id`, & `DELETE /api/admin/courses/:id` — Create, edit, hide/publish, or delete courses
-- `PATCH /api/admin/enquiries/:id` — Update enquiry status (`NEW`, `CONTACTED`, `ENROLLED`) & notes
+- `GET /api/admin/enquiries`, `PATCH /api/admin/enquiries/:id`, & `DELETE /api/admin/enquiries/:id` — List, update status/notes (`NEW`, `CONTACTED`, `ENROLLED`), or delete enquiries
 - `POST /api/admin/posts`, `PATCH /api/admin/posts/:id`, & `DELETE /api/admin/posts/:id` — Create, edit, or delete blog posts

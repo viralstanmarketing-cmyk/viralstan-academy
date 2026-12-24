@@ -22,7 +22,6 @@ import {
   LogOut,
   MapPin,
   Monitor,
-  PhoneCall,
   Plus,
   Search,
   Trash2,
@@ -32,16 +31,14 @@ import {
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { EnquiriesManager } from "@/components/EnquiriesManager";
 import {
   getPublicApiUrl,
   type CategoryRecord,
   type CourseRecord,
   type EnquiryRecord,
-  type EnquiryStatusType,
   type PostRecord,
 } from "@/lib/api-types";
-import { getWhatsAppUrl } from "@/lib/site-config";
-import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 interface AdminDashboardClientProps {
   adminName: string;
@@ -66,12 +63,6 @@ const NAV_ITEMS: {
   { id: "posts", label: "Blog Posts", hint: "Write and manage articles", icon: FileText },
 ];
 
-const STATUS_BADGE: Record<EnquiryStatusType, string> = {
-  NEW: "bg-sky-100 text-sky-800 border-sky-200",
-  CONTACTED: "bg-amber-100 text-amber-800 border-amber-200",
-  ENROLLED: "bg-emerald-100 text-emerald-800 border-emerald-200",
-};
-
 function slugify(value: string): string {
   return value
     .toLowerCase()
@@ -95,12 +86,6 @@ export function AdminDashboardClient({
   const [courses, setCourses] = useState<CourseRecord[]>(initialCourses);
   const [posts, setPosts] = useState<PostRecord[]>(initialPosts);
   const [toast, setToast] = useState<string | null>(null);
-
-  // Enquiries filters & inline notes draft
-  const [enquiryFilter, setEnquiryFilter] = useState<"ALL" | EnquiryStatusType>("ALL");
-  const [enquiryQuery, setEnquiryQuery] = useState("");
-  const [notesDraft, setNotesDraft] = useState<Record<string, string>>({});
-  const [savingEnquiryId, setSavingEnquiryId] = useState<string | null>(null);
 
   // Courses filters & editor modal
   const [courseQuery, setCourseQuery] = useState("");
@@ -163,20 +148,6 @@ export function AdminDashboardClient({
     setTimeout(() => setToast(null), 3500);
   }
 
-  const filteredEnquiries = useMemo(() => {
-    const q = enquiryQuery.trim().toLowerCase();
-    return enquiries.filter((e) => {
-      if (enquiryFilter !== "ALL" && e.status !== enquiryFilter) return false;
-      if (!q) return true;
-      return (
-        e.name.toLowerCase().includes(q) ||
-        e.mobile.toLowerCase().includes(q) ||
-        e.city.toLowerCase().includes(q) ||
-        e.courseName.toLowerCase().includes(q)
-      );
-    });
-  }, [enquiries, enquiryFilter, enquiryQuery]);
-
   const filteredCourses = useMemo(() => {
     const q = courseQuery.trim().toLowerCase();
     return courses.filter((c) => {
@@ -185,27 +156,6 @@ export function AdminDashboardClient({
       return c.title.toLowerCase().includes(q) || c.categoryName.toLowerCase().includes(q);
     });
   }, [courses, courseCatFilter, courseQuery]);
-
-  async function updateEnquiry(id: string, status: EnquiryStatusType, notes?: string | null) {
-    setSavingEnquiryId(id);
-    try {
-      const res = await fetch(`${getPublicApiUrl()}/api/admin/enquiries/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ status, notes: notes ?? null }),
-      });
-      const data = (await res.json()) as { enquiry?: EnquiryRecord; error?: string };
-      if (!res.ok || !data.enquiry) {
-        notify(data.error || "Failed to update enquiry.");
-        return;
-      }
-      setEnquiries((prev) => prev.map((e) => (e.id === id ? data.enquiry! : e)));
-      notify("Enquiry updated.");
-    } finally {
-      setSavingEnquiryId(null);
-    }
-  }
 
   async function toggleCoursePublish(course: CourseRecord) {
     const res = await fetch(`${getPublicApiUrl()}/api/admin/courses/${course.id}`, {
@@ -566,13 +516,6 @@ export function AdminDashboardClient({
     setPreviewTarget({ kind: "post", post: draftPost, isUnsavedDraft: true });
   }
 
-  const enquiryCounts = {
-    all: enquiries.length,
-    NEW: enquiries.filter((e) => e.status === "NEW").length,
-    CONTACTED: enquiries.filter((e) => e.status === "CONTACTED").length,
-    ENROLLED: enquiries.filter((e) => e.status === "ENROLLED").length,
-  };
-
   return (
     <div className="min-h-screen bg-[#F1F4FB]">
       {/* Sidebar (desktop) */}
@@ -719,187 +662,12 @@ export function AdminDashboardClient({
 
         {/* ENQUIRIES TAB */}
         {activeTab === "enquiries" && (
-          <div className="mt-6 space-y-6">
-            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {[
-                { label: "Total Enquiries", value: enquiryCounts.all, icon: Users, tone: "bg-[#2546F0]/10 text-[#2546F0]" },
-                { label: "New", value: enquiryCounts.NEW, icon: Clock, tone: "bg-sky-100 text-sky-700" },
-                { label: "Contacted", value: enquiryCounts.CONTACTED, icon: PhoneCall, tone: "bg-amber-100 text-amber-700" },
-                { label: "Enrolled", value: enquiryCounts.ENROLLED, icon: CheckCircle2, tone: "bg-emerald-100 text-emerald-700" },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="flex items-center gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
-                >
-                  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${stat.tone}`}>
-                    <stat.icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                      {stat.label}
-                    </p>
-                    <p className="font-display text-3xl font-bold leading-tight text-[#0F172A]">
-                      {stat.value}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex flex-col gap-3 rounded-2xl border border-[#D8E0FB] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap gap-2">
-                {(["ALL", "NEW", "CONTACTED", "ENROLLED"] as const).map((status) => (
-                  <button
-                    key={status}
-                    type="button"
-                    onClick={() => setEnquiryFilter(status)}
-                    className={`rounded-full px-4 py-1.5 text-xs font-semibold ${
-                      enquiryFilter === status
-                        ? "bg-[#2546F0] text-white"
-                        : "bg-[#F4F6FF] text-[#334155]"
-                    }`}
-                  >
-                    {status}
-                  </button>
-                ))}
-              </div>
-
-              <div className="relative sm:w-72">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569]"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={enquiryQuery}
-                  onChange={(e) => setEnquiryQuery(e.target.value)}
-                  placeholder="Search name, mobile, city..."
-                  className="w-full rounded-full border border-[#D8E0FB] bg-[#F4F6FF]/70 py-2 pl-9 pr-4 text-sm focus:border-[#2546F0] focus:bg-white focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {filteredEnquiries.length === 0 ? (
-              <div className="rounded-3xl border border-[#D8E0FB] bg-white p-12 text-center text-sm text-[#475569]">
-                No enquiries match the current filter. New student enquiries from the website will
-                appear here.
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {filteredEnquiries.map((enq) => {
-                  const noteValue = notesDraft[enq.id] ?? enq.notes ?? "";
-                  return (
-                    <div
-                      key={enq.id}
-                      className="rounded-3xl border border-[#D8E0FB] bg-white p-6 shadow-xs"
-                    >
-                      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <h3 className="font-display text-lg font-bold text-[#0F172A]">
-                              {enq.name}
-                            </h3>
-                            <span
-                              className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${STATUS_BADGE[enq.status]}`}
-                            >
-                              {enq.status}
-                            </span>
-                            <span className="text-xs text-[#475569]">
-                              {new Date(enq.createdAt).toLocaleString("en-IN")}
-                            </span>
-                          </div>
-
-                          <p className="mt-1.5 text-sm font-semibold text-[#2546F0]">
-                            Course: {enq.courseName}
-                          </p>
-                          <p className="mt-1 text-sm text-[#475569]">
-                            City: <strong className="text-[#0F172A]">{enq.city}</strong>
-                            {enq.email ? ` • ${enq.email}` : ""}
-                            {enq.sourcePage ? ` • Source: ${enq.sourcePage}` : ""}
-                          </p>
-                          {enq.message && (
-                            <p className="mt-2 rounded-xl bg-[#F4F6FF] p-3 text-sm text-[#334155]">
-                              &ldquo;{enq.message}&rdquo;
-                            </p>
-                          )}
-
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            <a
-                              href={`tel:${enq.mobile.replace(/[^+\d]/g, "")}`}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-[#D8E0FB] bg-[#F4F6FF] px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0]"
-                            >
-                              <PhoneCall className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
-                              {enq.mobile}
-                            </a>
-                            <a
-                              href={getWhatsAppUrl(
-                                `Hi ${enq.name}, following up from Viralstan Academy regarding your enquiry for ${enq.courseName}.`,
-                              )}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
-                            >
-                              <WhatsAppIcon className="h-3.5 w-3.5" />
-                              WhatsApp Follow-Up
-                            </a>
-                          </div>
-                        </div>
-
-                        <div className="w-full space-y-2.5 lg:w-80">
-                          <div className="flex items-center gap-2">
-                            <label
-                              htmlFor={`status-${enq.id}`}
-                              className="text-xs font-semibold text-[#475569]"
-                            >
-                              Status:
-                            </label>
-                            <select
-                              id={`status-${enq.id}`}
-                              value={enq.status}
-                              disabled={savingEnquiryId === enq.id}
-                              onChange={(e) =>
-                                updateEnquiry(
-                                  enq.id,
-                                  e.target.value as EnquiryStatusType,
-                                  noteValue,
-                                )
-                              }
-                              className="flex-1 rounded-xl border border-[#D8E0FB] bg-[#F4F6FF] px-3 py-2 text-xs font-semibold text-[#0F172A]"
-                            >
-                              <option value="NEW">NEW</option>
-                              <option value="CONTACTED">CONTACTED</option>
-                              <option value="ENROLLED">ENROLLED</option>
-                            </select>
-                          </div>
-
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              aria-label="Follow-up notes"
-                              value={noteValue}
-                              onChange={(e) =>
-                                setNotesDraft((prev) => ({ ...prev, [enq.id]: e.target.value }))
-                              }
-                              placeholder="Staff follow-up note..."
-                              className="flex-1 rounded-xl border border-[#D8E0FB] px-3 py-2 text-xs"
-                            />
-                            <button
-                              type="button"
-                              disabled={savingEnquiryId === enq.id}
-                              onClick={() => updateEnquiry(enq.id, enq.status, noteValue)}
-                              className="rounded-xl bg-[#2546F0] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1A35C9]"
-                            >
-                              Save
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <EnquiriesManager
+            enquiries={enquiries}
+            courses={courses}
+            onEnquiriesChange={setEnquiries}
+            onNotify={notify}
+          />
         )}
 
         {/* COURSES TAB */}
