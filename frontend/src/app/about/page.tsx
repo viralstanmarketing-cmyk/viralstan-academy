@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { Metadata } from "next";
 import {
   ArrowRight,
@@ -257,13 +258,13 @@ export default async function AboutPage() {
             </div>
           </div>
 
-          <div className="mt-12 grid gap-6 md:grid-cols-2">
+          <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {siteConfig.trainers.map((trainer, i) => {
-              const g = [
-                "from-[#ff2d75] via-[#8b5cf6] to-[#2546F0]",
-                "from-[#2546F0] via-[#38BDF8] to-[#22d3ee]",
-                "from-[#8b5cf6] via-[#d946ef] to-[#ff2d75]",
-                "from-[#0D9488] via-[#22d3ee] to-[#2546F0]",
+              const ringColors = [
+                "ring-[#2546F0] from-[#2546F0] to-[#7c3aed]",
+                "ring-[#8b5cf6] from-[#8b5cf6] to-[#ff2d75]",
+                "ring-[#0ea5e9] from-[#2546F0] to-[#22d3ee]",
+                "ring-[#ff2d75] from-[#ff2d75] to-[#8b5cf6]",
               ][i % 4];
               const skills = trainer.specialty
                 .split(/,|&/)
@@ -272,39 +273,46 @@ export default async function AboutPage() {
               return (
                 <article
                   key={trainer.name}
-                  className="relative flex flex-col overflow-hidden rounded-3xl p-0"
+                  className="flex h-full flex-col items-center rounded-2xl border border-[#E2E8F0] !bg-white px-6 py-7 text-center shadow-[0_12px_30px_-14px_rgba(15,23,42,0.12)] transition duration-200 hover:border-[#2546F0]/35 hover:shadow-[0_18px_38px_-14px_rgba(37,70,240,0.2)]"
                 >
-                  <div className={`relative h-24 bg-gradient-to-br ${g}`}>
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-0 opacity-30 [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"
-                    />
+                  <div
+                    className={`relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br ${ringColors} p-1 ring-2 ring-offset-2 ring-offset-white`}
+                  >
+                    {trainer.photo ? (
+                      <Image
+                        src={trainer.photo}
+                        alt={trainer.name}
+                        fill
+                        className="rounded-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center rounded-full bg-[#0b0b1a]/15 font-display text-2xl font-bold tracking-tight text-white">
+                        {trainer.initials}
+                      </span>
+                    )}
                   </div>
 
-                  <div className="px-7 pb-7">
-                    <div
-                      className={`-mt-10 flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br ${g} font-display text-2xl font-bold text-white shadow-[0_14px_30px_-10px_rgba(76,60,200,0.55)] ring-4 ring-white`}
-                    >
-                      {trainer.initials}
-                    </div>
+                  <h3 className="mt-5 font-display text-xl font-bold text-[#2546F0]">
+                    {trainer.name}
+                  </h3>
+                  <p className="mt-1 text-sm font-semibold italic leading-snug text-[#1E293B]">
+                    {trainer.role}
+                  </p>
 
-                    <h3 className="mt-4 font-display text-xl font-bold text-[#0B1120]">
-                      {trainer.name}
-                    </h3>
-                    <p className="mt-0.5 text-sm font-semibold text-[#8b5cf6]">{trainer.role}</p>
+                  <p className="mt-3 flex-1 text-sm leading-relaxed text-[#475569]">
+                    {trainer.bio}
+                  </p>
 
-                    <p className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-[#334155]">
-                      <Award className="h-4 w-4 text-[#ff2d75]" aria-hidden="true" />
-                      {trainer.experience}
+                  <div className="mt-5 w-full border-t border-[#EEF2F7] pt-4">
+                    <p className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#334155]">
+                      <Award className="h-3.5 w-3.5 shrink-0 text-[#ff2d75]" aria-hidden="true" />
+                      <span>{trainer.experience}</span>
                     </p>
-
-                    <p className="mt-3 text-sm leading-relaxed text-[#475569]">{trainer.bio}</p>
-
-                    <div className="mt-5 flex flex-wrap gap-2 border-t border-[#E2E8F0]/70 pt-4">
+                    <div className="mt-3 flex flex-wrap justify-center gap-1.5">
                       {skills.map((skill) => (
                         <span
                           key={skill}
-                          className="rounded-full bg-[#E9EEFF] px-3 py-1 text-xs font-semibold text-[#2546F0]"
+                          className="rounded-full bg-[#F4F6FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#2546F0]"
                         >
                           {skill}
                         </span>

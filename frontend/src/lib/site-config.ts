@@ -5,6 +5,7 @@ export interface TrainerProfile {
   experience: string;
   bio: string;
   initials: string;
+  photo?: string;
 }
 
 export interface TestimonialItem {
@@ -107,7 +108,7 @@ export const siteConfig = {
       bio: "Coaches aspiring sellers and freelancers on product research, listing optimization, Amazon PPC, and international client pitching.",
       initials: "NG",
     },
-  ] satisfies TrainerProfile[],
+  ] as TrainerProfile[],
   studentWork: [
     {
       id: "sw-1",

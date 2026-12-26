@@ -123,9 +123,12 @@ export function HomeHeroAndStrip({
   const stripItems = [...siteConfig.highlightsStrip, ...siteConfig.highlightsStrip];
 
   return (
-    <div ref={containerRef}>
-      {/* Hero Section: full-bleed video, centered headline */}
-      <section className="relative -mt-[5rem] flex min-h-[100svh] flex-col justify-center overflow-hidden bg-[#0b0b1a] pt-[5.25rem] lg:h-[100svh] lg:max-h-[64rem] lg:min-h-0">
+    <div
+      ref={containerRef}
+      className="relative -mt-[5rem] flex min-h-[100svh] flex-col bg-[#0b0b1a]"
+    >
+      {/* Hero Section: full-bleed video, vertically centered headline */}
+      <section className="relative flex flex-1 flex-col justify-center overflow-hidden pt-[5.25rem]">
         <video
           className="pointer-events-none absolute inset-0 h-full w-full object-cover"
           autoPlay
@@ -141,7 +144,7 @@ export function HomeHeroAndStrip({
         <div aria-hidden="true" className="pointer-events-none absolute -left-24 bottom-0 h-96 w-96 rounded-full bg-[#ff2d75]/25 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-1/3 h-96 w-96 rounded-full bg-[#8b5cf6]/25 blur-3xl" />
 
-        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 py-8 text-center sm:px-6 lg:py-[clamp(0.5rem,2vh,2rem)]">
+        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 py-5 text-center sm:px-6 sm:py-6 lg:py-[clamp(0.5rem,2vh,1.75rem)]">
           <div key={activeSlide} className="gsap-hero-item hero-slide-in inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md">
             <Sparkles className="h-3.5 w-3.5 text-[#ff7aa8]" aria-hidden="true" />
             {heroSlides[activeSlide][0]}
@@ -219,10 +222,10 @@ export function HomeHeroAndStrip({
         </div>
       </section>
 
-      {/* Scrolling Highlights Strip below Hero */}
+      {/* Scrolling Highlights Strip inside Hero viewport */}
       <section
         aria-label="Academy key highlights"
-        className="overflow-hidden lg-strip py-3.5 text-white"
+        className="shrink-0 overflow-hidden lg-strip py-3.5 text-white"
       >
         <div className="gsap-marquee-track flex w-max items-center gap-8 whitespace-nowrap will-change-transform">
           {stripItems.map((fact, idx) => (

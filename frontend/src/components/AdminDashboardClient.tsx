@@ -592,6 +592,20 @@ export function AdminDashboardClient({
             </div>
 
             <div className="flex items-center gap-2.5">
+              {(() => {
+                const newCount = enquiries.filter((e) => e.status === "NEW").length;
+                if (newCount === 0) return null;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("enquiries")}
+                    className="hidden items-center gap-2 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3.5 py-1.5 text-xs font-semibold text-[#2546F0] transition hover:bg-[#DBEAFE]/70 sm:inline-flex"
+                  >
+                    <span className="h-2 w-2 rounded-full bg-[#2546F0]" aria-hidden="true" />
+                    {newCount} New {newCount === 1 ? "Enquiry" : "Enquiries"}
+                  </button>
+                );
+              })()}
               <span
                 className={`hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold sm:inline-flex ${
                   databaseConnected
@@ -664,7 +678,7 @@ export function AdminDashboardClient({
         {activeTab === "enquiries" && (
           <EnquiriesManager
             enquiries={enquiries}
-            courses={courses}
+            databaseConnected={databaseConnected}
             onEnquiriesChange={setEnquiries}
             onNotify={notify}
           />
