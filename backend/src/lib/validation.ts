@@ -14,20 +14,24 @@ export const enquirySchema = z.object({
   mobile: z
     .string()
     .trim()
+    .optional()
+    .nullable()
+    .or(z.literal(""))
     .refine(
       (val) => {
+        if (!val) return true;
         const digits = val.replace(/\D/g, "");
         return digits.length >= 10 && digits.length <= 15;
       },
       { message: "Please enter a valid 10 to 15 digit mobile number." },
-    ),
+    )
+    .transform((v) => (v ? v : null)),
   email: z
     .string()
     .trim()
+    .min(1, "Please enter your email address.")
     .email("Please enter a valid email address.")
-    .optional()
-    .or(z.literal(""))
-    .transform((v) => (v ? v : null)),
+    .max(191, "Email must be under 191 characters."),
   city: z
     .string()
     .trim()

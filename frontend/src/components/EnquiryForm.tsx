@@ -187,13 +187,13 @@ export function EnquiryForm({
             htmlFor={`enquiry-mobile-${sourcePage}`}
             className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
           >
-            Mobile / WhatsApp Number <span className="text-rose-600">*</span>
+            Mobile / WhatsApp Number{" "}
+            <span className="text-xs font-normal text-[#475569]">(Optional)</span>
           </label>
           <input
             id={`enquiry-mobile-${sourcePage}`}
             name="mobile"
             type="tel"
-            required
             value={mobile}
             onChange={(e) => setMobile(e.target.value)}
             placeholder="+91 98765 43210"
@@ -208,12 +208,13 @@ export function EnquiryForm({
             htmlFor={`enquiry-email-${sourcePage}`}
             className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
           >
-            Email <span className="text-xs font-normal text-[#475569]">(Optional)</span>
+            Email <span className="text-rose-600">*</span>
           </label>
           <input
             id={`enquiry-email-${sourcePage}`}
             name="email"
             type="email"
+            required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
@@ -305,7 +306,7 @@ export function EnquiryForm({
           ) : (
             <>
               <Send className="h-4 w-4" aria-hidden="true" />
-              Request Syllabus &amp; Fee Details
+              Send Enquiry 
             </>
           )}
         </button>

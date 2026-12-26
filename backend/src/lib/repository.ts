@@ -56,7 +56,7 @@ export interface PostRecord extends SeedPost {
 export interface EnquiryRecord {
   id: string;
   name: string;
-  mobile: string;
+  mobile: string | null;
   email: string | null;
   city: string;
   courseId: string | null;
@@ -114,7 +114,7 @@ interface CourseRow extends RowDataPacket {
 interface EnquiryRow extends RowDataPacket {
   id: string;
   name: string;
-  mobile: string;
+  mobile: string | null;
   email: string | null;
   city: string;
   course_id: string | null;
@@ -215,7 +215,7 @@ function mapEnquiryRow(row: EnquiryRow): EnquiryRecord {
   return {
     id: row.id,
     name: row.name,
-    mobile: row.mobile,
+    mobile: row.mobile?.trim() ? row.mobile : null,
     email: row.email,
     city: row.city,
     courseId: row.course_id,
@@ -548,8 +548,8 @@ export async function getAdminOverviewData() {
 
 export async function createEnquiryRecord(input: {
   name: string;
-  mobile: string;
-  email: string | null;
+  mobile: string | null;
+  email: string;
   city: string;
   courseId: string | null;
   courseName: string;
@@ -574,7 +574,7 @@ export async function createEnquiryRecord(input: {
       [
         id,
         input.name,
-        input.mobile,
+        input.mobile ?? "",
         input.email,
         input.city,
         resolvedCourseId,

@@ -734,40 +734,6 @@ export function AdminDashboardClient({
             </div>
 
             <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => openEnquiriesTab(newEnquiriesCount > 0 ? "NEW" : "ALL")}
-                className={`hidden items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition sm:inline-flex ${
-                  newEnquiriesCount > 0
-                    ? "border-[#D8E0FB] bg-[#F4F6FF] text-[#2546F0] hover:border-[#2546F0]"
-                    : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#2546F0]"
-                }`}
-              >
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    newEnquiriesCount > 0 ? "bg-[#2546F0]" : "bg-emerald-500"
-                  }`}
-                  aria-hidden="true"
-                />
-                {newEnquiriesCount > 0
-                  ? `${newEnquiriesCount} New ${newEnquiriesCount === 1 ? "Enquiry" : "Enquiries"}`
-                  : "All Enquiries Reviewed"}
-              </button>
-
-              <span
-                className={`hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold xl:inline-flex ${
-                  databaseConnected
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border-amber-200 bg-amber-50 text-amber-700"
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${databaseConnected ? "bg-emerald-500" : "bg-amber-500"}`}
-                  aria-hidden="true"
-                />
-                {databaseConnected ? "MySQL Connected" : "Local Dev Store"}
-              </span>
-
               <div className="hidden items-center gap-2.5 rounded-full border border-[#E2E8F0] bg-white py-1 pl-1.5 pr-3.5 shadow-2xs sm:flex">
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ff2d75] via-[#8b5cf6] to-[#2546F0] text-xs font-bold text-white">
                   {adminName.trim().charAt(0).toUpperCase()}
@@ -1046,7 +1012,7 @@ export function AdminDashboardClient({
                             <p className="text-[11px] text-[#64748B]">{enq.email || "No email"}</p>
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 font-medium text-[#0F172A]">
-                            {enq.mobile}
+                            {enq.mobile || "—"}
                           </td>
                           <td className="px-4 py-3">
                             <span className="inline-block max-w-[14rem] truncate rounded-full bg-[#E9EEFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#2546F0]">

@@ -56,8 +56,10 @@ const STATUS_SELECT_STYLE: Record<EnquiryStatusType, string> = {
   ENROLLED: "border-emerald-200 bg-emerald-50 text-emerald-800 focus:border-emerald-400",
 };
 
-function buildStudentWhatsAppUrl(enquiry: EnquiryRecord): string {
+function buildStudentWhatsAppUrl(enquiry: EnquiryRecord): string | null {
+  if (!enquiry.mobile) return null;
   const digits = enquiry.mobile.replace(/\D/g, "");
+  if (!digits) return null;
   let normalized = digits;
   if (digits.length === 10) {
     normalized = `91${digits}`;
@@ -199,7 +201,7 @@ export function EnquiriesManager({
       return (
         e.name.toLowerCase().includes(q) ||
         (e.email ?? "").toLowerCase().includes(q) ||
-        e.mobile.toLowerCase().includes(q) ||
+        (e.mobile ?? "").toLowerCase().includes(q) ||
         e.city.toLowerCase().includes(q) ||
         e.courseName.toLowerCase().includes(q)
       );
@@ -790,6 +792,7 @@ export function EnquiriesManager({
                     const { dateText, timeText } = formatDateParts(enq.createdAt);
                     const isRowSaving = savingId === enq.id;
                     const initial = enq.name.trim().charAt(0).toUpperCase() || "S";
+                    const whatsappUrl = buildStudentWhatsAppUrl(enq);
                     return (
                       <tr
                         key={enq.id}
@@ -818,27 +821,31 @@ export function EnquiriesManager({
 
                         {/* Mobile Number */}
                         <td className="whitespace-nowrap px-3 py-3 tabular-nums">
-                          <div className="flex items-center gap-1.5">
-                            <a
-                              href={`tel:${enq.mobile.replace(/[^+\d]/g, "")}`}
-                              className="font-semibold text-[#0F172A] hover:text-[#2546F0]"
-                            >
-                              {enq.mobile}
-                            </a>
-                            <button
-                              type="button"
-                              onClick={() => copyMobile(enq.mobile, enq.id)}
-                              title="Copy mobile number"
-                              aria-label={`Copy ${enq.name}'s mobile number`}
-                              className="rounded p-1 text-[#94A3B8] opacity-0 transition hover:bg-[#E9EEFF] hover:text-[#2546F0] group-hover:opacity-100 focus:opacity-100"
-                            >
-                              {copiedId === enq.id ? (
-                                <Check className="h-3 w-3 text-emerald-600" />
-                              ) : (
-                                <Copy className="h-3 w-3" />
-                              )}
-                            </button>
-                          </div>
+                          {enq.mobile ? (
+                            <div className="flex items-center gap-1.5">
+                              <a
+                                href={`tel:${enq.mobile.replace(/[^+\d]/g, "")}`}
+                                className="font-semibold text-[#0F172A] hover:text-[#2546F0]"
+                              >
+                                {enq.mobile}
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => copyMobile(enq.mobile!, enq.id)}
+                                title="Copy mobile number"
+                                aria-label={`Copy ${enq.name}'s mobile number`}
+                                className="rounded p-1 text-[#94A3B8] opacity-0 transition hover:bg-[#E9EEFF] hover:text-[#2546F0] group-hover:opacity-100 focus:opacity-100"
+                              >
+                                {copiedId === enq.id ? (
+                                  <Check className="h-3 w-3 text-emerald-600" />
+                                ) : (
+                                  <Copy className="h-3 w-3" />
+                                )}
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] italic text-[#94A3B8]">Not provided</span>
+                          )}
                         </td>
 
                         {/* City */}
@@ -855,7 +862,6 @@ export function EnquiriesManager({
                             {enq.courseName}
                           </span>
                         </td>
-
                         {/* Message Preview */}
                         <td className="px-3 py-3">
                           <div className="max-w-[13rem]">
@@ -926,25 +932,49 @@ export function EnquiriesManager({
                               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
 
-                            <a
-                              href={`tel:${enq.mobile.replace(/[^+\d]/g, "")}`}
-                              title={`Call ${enq.mobile}`}
-                              aria-label={`Call ${enq.name}`}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#334155] transition hover:border-[#2546F0] hover:text-[#2546F0]"
-                            >
-                              <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
-                            </a>
+                            {enq.mobile ? (
+                              <a
+                                href={`tel:${enq.mobile.replace(/[^+\d]/g, "")}`}
+                                title={`Call ${enq.mobile}`}
+                                aria-label={`Call ${enq.name}`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#334155] transition hover:border-[#2546F0] hover:text-[#2546F0]"
+                              >
+                                <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled
+                                title="No mobile number provided"
+                                aria-label={`Call unavailable for ${enq.name}`}
+                                className="inline-flex h-8 w-8 cursor-not-allowed items-center justify-center rounded-lg border border-[#E2E8F0] bg-slate-50 text-slate-300"
+                              >
+                                <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            )}
 
-                            <a
-                              href={buildStudentWhatsAppUrl(enq)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              title="WhatsApp follow-up"
-                              aria-label={`WhatsApp follow-up with ${enq.name}`}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
-                            >
-                              <WhatsAppIcon className="h-3.5 w-3.5" />
-                            </a>
+                            {whatsappUrl ? (
+                              <a
+                                href={whatsappUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="WhatsApp follow-up"
+                                aria-label={`WhatsApp follow-up with ${enq.name}`}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
+                              >
+                                <WhatsAppIcon className="h-3.5 w-3.5" />
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled
+                                title="No WhatsApp number provided"
+                                aria-label={`WhatsApp unavailable for ${enq.name}`}
+                                className="inline-flex h-8 w-8 cursor-not-allowed items-center justify-center rounded-lg border border-[#E2E8F0] bg-slate-50 text-slate-300"
+                              >
+                                <WhatsAppIcon className="h-3.5 w-3.5" />
+                              </button>
+                            )}
 
                             <button
                               type="button"
@@ -986,6 +1016,7 @@ export function EnquiriesManager({
               {paginatedEnquiries.map((enq) => {
                 const { dateText, timeText } = formatDateParts(enq.createdAt);
                 const isRowSaving = savingId === enq.id;
+                const whatsappUrl = buildStudentWhatsAppUrl(enq);
                 return (
                   <div key={enq.id} className="space-y-3 p-4">
                     <div className="flex items-start justify-between gap-3">
@@ -1018,7 +1049,9 @@ export function EnquiriesManager({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#334155]">
-                      <span className="font-semibold text-[#0F172A]">{enq.mobile}</span>
+                      <span className="font-semibold text-[#0F172A]">
+                        {enq.mobile || "No mobile"}
+                      </span>
                       <span>{enq.city}</span>
                       <span className="text-[#64748B]">
                         {dateText} {timeText}
@@ -1039,22 +1072,55 @@ export function EnquiriesManager({
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <div className="flex items-center gap-1.5">
-                        <a
-                          href={`tel:${enq.mobile.replace(/[^+\d]/g, "")}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-semibold text-[#0F172A]"
-                        >
-                          <PhoneCall className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
-                          Call
-                        </a>
-                        <a
-                          href={buildStudentWhatsAppUrl(enq)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white"
-                        >
-                          <WhatsAppIcon className="h-3.5 w-3.5" />
-                          WhatsApp
-                        </a>
+                        {enq.mobile ? (
+                          <a
+                            href={`tel:${enq.mobile.replace(/[^+\d]/g, "")}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-semibold text-[#0F172A]"
+                          >
+                            <PhoneCall className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
+                            Call
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled
+                            title="No mobile number provided"
+                            className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-[#E2E8F0] bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-400"
+                          >
+                            <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                            Call
+                          </button>
+                        )}
+                        {whatsappUrl ? (
+                          <a
+                            href={whatsappUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white"
+                          >
+                            <WhatsAppIcon className="h-3.5 w-3.5" />
+                            WhatsApp
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled
+                            title="No WhatsApp number provided"
+                            className="inline-flex cursor-not-allowed items-center gap-1 rounded-lg border border-[#E2E8F0] bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-400"
+                          >
+                            <WhatsAppIcon className="h-3.5 w-3.5" />
+                            WhatsApp
+                          </button>
+                        )}
+                        {!enq.mobile && enq.email && (
+                          <a
+                            href={`mailto:${enq.email}`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-semibold text-[#0F172A]"
+                          >
+                            <Mail className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
+                            Email
+                          </a>
+                        )}
                       </div>
 
                       <div className="flex items-center gap-1">
@@ -1212,26 +1278,50 @@ export function EnquiriesManager({
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
               {/* Quick Contact Actions */}
               <div className="flex flex-wrap gap-2">
-                <a
-                  href={`tel:${selectedEnquiry.mobile.replace(/[^+\d]/g, "")}`}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#2546F0] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#1A35C9]"
-                >
-                  <PhoneCall className="h-4 w-4" aria-hidden="true" />
-                  Call Student
-                </a>
-                <a
-                  href={buildStudentWhatsAppUrl(selectedEnquiry)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
-                >
-                  <WhatsAppIcon className="h-4 w-4" />
-                  WhatsApp
-                </a>
+                {selectedEnquiry.mobile ? (
+                  <a
+                    href={`tel:${selectedEnquiry.mobile.replace(/[^+\d]/g, "")}`}
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#2546F0] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#1A35C9]"
+                  >
+                    <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                    Call Student
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    title="No mobile number provided"
+                    className="inline-flex flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-400"
+                  >
+                    <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                    Call Student
+                  </button>
+                )}
+                {buildStudentWhatsAppUrl(selectedEnquiry) ? (
+                  <a
+                    href={buildStudentWhatsAppUrl(selectedEnquiry)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                  >
+                    <WhatsAppIcon className="h-4 w-4" />
+                    WhatsApp
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    title="No WhatsApp number provided"
+                    className="inline-flex flex-1 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-400"
+                  >
+                    <WhatsAppIcon className="h-4 w-4" />
+                    WhatsApp
+                  </button>
+                )}
                 {selectedEnquiry.email && (
                   <a
                     href={`mailto:${selectedEnquiry.email}`}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0] hover:text-[#2546F0]"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0] hover:text-[#2546F0]"
                   >
                     <Mail className="h-4 w-4" aria-hidden="true" />
                     Email
@@ -1243,21 +1333,25 @@ export function EnquiriesManager({
               <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs">
                 <div>
                   <p className="font-semibold uppercase tracking-wider text-[#64748B]">Mobile</p>
-                  <div className="mt-1 flex items-center gap-1.5 font-semibold text-[#0F172A]">
-                    <span>{selectedEnquiry.mobile}</span>
-                    <button
-                      type="button"
-                      onClick={() => copyMobile(selectedEnquiry.mobile, selectedEnquiry.id)}
-                      className="rounded p-0.5 text-[#64748B] hover:text-[#2546F0]"
-                      title="Copy mobile"
-                    >
-                      {copiedId === selectedEnquiry.id ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-600" />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                  </div>
+                  {selectedEnquiry.mobile ? (
+                    <div className="mt-1 flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                      <span>{selectedEnquiry.mobile}</span>
+                      <button
+                        type="button"
+                        onClick={() => copyMobile(selectedEnquiry.mobile!, selectedEnquiry.id)}
+                        className="rounded p-0.5 text-[#64748B] hover:text-[#2546F0]"
+                        title="Copy mobile"
+                      >
+                        {copiedId === selectedEnquiry.id ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="mt-1 italic text-[#94A3B8]">Not provided</p>
+                  )}
                 </div>
 
                 <div>
@@ -1502,7 +1596,7 @@ export function EnquiriesManager({
                 <p className="mt-2 text-sm leading-relaxed text-[#475569]">
                   Are you sure you want to permanently delete the enquiry from{" "}
                   <strong className="text-[#0F172A]">{deleteTarget.name}</strong> (
-                  {deleteTarget.mobile}) for{" "}
+                  {deleteTarget.mobile || deleteTarget.email || "No contact"}) for{" "}
                   <strong className="text-[#0F172A]">{deleteTarget.courseName}</strong>? This
                   action cannot be undone.
                 </p>

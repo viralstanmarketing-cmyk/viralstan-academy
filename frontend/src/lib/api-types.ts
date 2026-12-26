@@ -42,7 +42,7 @@ export interface PostRecord extends SeedPost {
 export interface EnquiryRecord {
   id: string;
   name: string;
-  mobile: string;
+  mobile: string | null;
   email: string | null;
   city: string;
   courseId: string | null;
