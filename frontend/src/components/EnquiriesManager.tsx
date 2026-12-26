@@ -5,15 +5,16 @@ import {
   AlertCircle,
   Calendar,
   Check,
-  ChevronDown,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
   Copy,
   Download,
   Eye,
+  FileSpreadsheet,
   FilterX,
-  Globe,
+  Inbox,
   Loader2,
   Mail,
   MapPin,
@@ -21,208 +22,205 @@ import {
   PhoneCall,
   RefreshCw,
   Search,
+  StickyNote,
   Trash2,
   Users,
   X,
 } from "lucide-react";
-import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import {
   getPublicApiUrl,
+  type CourseRecord,
   type EnquiryRecord,
   type EnquiryStatusType,
 } from "@/lib/api-types";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 interface EnquiriesManagerProps {
   enquiries: EnquiryRecord[];
-  databaseConnected?: boolean;
+  courses: CourseRecord[];
+  statusFilter: "ALL" | EnquiryStatusType;
+  onStatusFilterChange: (next: "ALL" | EnquiryStatusType) => void;
   onEnquiriesChange: (updater: (prev: EnquiryRecord[]) => EnquiryRecord[]) => void;
   onNotify: (message: string) => void;
 }
 
-type StatusFilter = "ALL" | EnquiryStatusType;
-type PageSize = 10 | 25 | 50;
-
-const STATUS_OPTIONS: { value: EnquiryStatusType; label: string }[] = [
-  { value: "NEW", label: "New" },
-  { value: "CONTACTED", label: "Contacted" },
-  { value: "ENROLLED", label: "Enrolled" },
-];
-
-const STATUS_PILL_STYLES: Record<EnquiryStatusType, string> = {
-  NEW: "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]",
-  CONTACTED: "border-amber-200 bg-amber-50 text-amber-700",
-  ENROLLED: "border-emerald-200 bg-emerald-50 text-emerald-700",
+const STATUS_BADGE: Record<EnquiryStatusType, string> = {
+  NEW: "border-sky-200 bg-sky-50 text-sky-800",
+  CONTACTED: "border-amber-200 bg-amber-50 text-amber-800",
+  ENROLLED: "border-emerald-200 bg-emerald-50 text-emerald-800",
 };
 
-const STATUS_SELECT_STYLES: Record<EnquiryStatusType, string> = {
-  NEW: "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8] focus:border-[#2563EB]",
-  CONTACTED: "border-amber-200 bg-amber-50 text-amber-700 focus:border-amber-400",
-  ENROLLED: "border-emerald-200 bg-emerald-50 text-emerald-700 focus:border-emerald-400",
+const STATUS_SELECT_STYLE: Record<EnquiryStatusType, string> = {
+  NEW: "border-sky-200 bg-sky-50 text-sky-800 focus:border-sky-400",
+  CONTACTED: "border-amber-200 bg-amber-50 text-amber-800 focus:border-amber-400",
+  ENROLLED: "border-emerald-200 bg-emerald-50 text-emerald-800 focus:border-emerald-400",
 };
-
-const STATUS_DOT_STYLES: Record<EnquiryStatusType, string> = {
-  NEW: "bg-[#2563EB]",
-  CONTACTED: "bg-amber-500",
-  ENROLLED: "bg-emerald-500",
-};
-
-function formatStatusLabel(status: EnquiryStatusType): string {
-  if (status === "NEW") return "New";
-  if (status === "CONTACTED") return "Contacted";
-  return "Enrolled";
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-function normalizeTelHref(mobile: string): string {
-  const cleaned = mobile.replace(/[^+\d]/g, "");
-  return cleaned ? `tel:${cleaned}` : "#";
-}
 
 function buildStudentWhatsAppUrl(enquiry: EnquiryRecord): string {
-  let digits = enquiry.mobile.replace(/\D/g, "");
+  const digits = enquiry.mobile.replace(/\D/g, "");
+  let normalized = digits;
   if (digits.length === 10) {
-    digits = `91${digits}`;
+    normalized = `91${digits}`;
   } else if (digits.length === 11 && digits.startsWith("0")) {
-    digits = `91${digits.slice(1)}`;
+    normalized = `91${digits.slice(1)}`;
   }
   const message = encodeURIComponent(
     `Hi ${enquiry.name}, following up from Viralstan Academy regarding your enquiry for ${enquiry.courseName}.`,
   );
-  return digits ? `https://wa.me/${digits}?text=${message}` : "#";
-}
-
-function formatIsoDate(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return `https://wa.me/${normalized}?text=${message}`;
 }
 
 function escapeCsvCell(value: string | null | undefined): string {
-  const str = (value ?? "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-  if (/[",\n]/.test(str)) {
+  const str = value ?? "";
+  if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
 }
 
-function getPaginationRange(currentPage: number, totalPages: number): (number | "ellipsis")[] {
-  if (totalPages <= 7) {
-    return Array.from({ length: totalPages }, (_, i) => i + 1);
+function formatDateParts(iso: string) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return { dateText: "—", timeText: "" };
   }
-  const pages: (number | "ellipsis")[] = [1];
-  const left = Math.max(2, currentPage - 1);
-  const right = Math.min(totalPages - 1, currentPage + 1);
-  if (left > 2) pages.push("ellipsis");
-  for (let p = left; p <= right; p += 1) {
-    pages.push(p);
-  }
-  if (right < totalPages - 1) pages.push("ellipsis");
-  pages.push(totalPages);
-  return pages;
+  return {
+    dateText: date.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }),
+    timeText: date.toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }),
+  };
 }
 
 export function EnquiriesManager({
   enquiries,
-  databaseConnected = true,
+  courses,
+  statusFilter,
+  onStatusFilterChange,
   onEnquiriesChange,
   onNotify,
 }: EnquiriesManagerProps) {
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [courseFilter, setCourseFilter] = useState("ALL");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [perPage, setPerPage] = useState<10 | 25 | 50>(10);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState<PageSize>(10);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [savingRowId, setSavingRowId] = useState<string | null>(null);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
 
+  // Side drawer state
   const [selectedEnquiryId, setSelectedEnquiryId] = useState<string | null>(null);
   const [drawerStatus, setDrawerStatus] = useState<EnquiryStatusType>("NEW");
   const [drawerNotes, setDrawerNotes] = useState("");
-  const [savingDrawer, setSavingDrawer] = useState(false);
-  const [drawerError, setDrawerError] = useState<string | null>(null);
-  const [copiedPhoneId, setCopiedPhoneId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  // Quick notes modal state
+  const [notesTarget, setNotesTarget] = useState<EnquiryRecord | null>(null);
+  const [notesModalDraft, setNotesModalDraft] = useState("");
+  const [notesModalError, setNotesModalError] = useState<string | null>(null);
+
+  // Delete confirmation modal state
   const [deleteTarget, setDeleteTarget] = useState<EnquiryRecord | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const selectedEnquiry = useMemo(
-    () => enquiries.find((e) => e.id === selectedEnquiryId) ?? null,
+    () => (selectedEnquiryId ? enquiries.find((e) => e.id === selectedEnquiryId) ?? null : null),
     [enquiries, selectedEnquiryId],
   );
 
   useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (deleteTarget && !deleting) {
+      if (deleteTarget && !isDeleting) {
         setDeleteTarget(null);
-        setDeleteError(null);
-        return;
-      }
-      if (selectedEnquiryId && !savingDrawer) {
+      } else if (notesTarget && savingId !== notesTarget.id) {
+        setNotesTarget(null);
+      } else if (selectedEnquiryId) {
         setSelectedEnquiryId(null);
-        setDrawerError(null);
       }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [deleteTarget, isDeleting, notesTarget, savingId, selectedEnquiryId]);
+
+  const counts = useMemo(
+    () => ({
+      ALL: enquiries.length,
+      NEW: enquiries.filter((e) => e.status === "NEW").length,
+      CONTACTED: enquiries.filter((e) => e.status === "CONTACTED").length,
+      ENROLLED: enquiries.filter((e) => e.status === "ENROLLED").length,
+    }),
+    [enquiries],
+  );
+
+  const courseOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of courses) {
+      if (c.title.trim()) set.add(c.title.trim());
     }
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [deleteTarget, deleting, selectedEnquiryId, savingDrawer]);
+    for (const e of enquiries) {
+      if (e.courseName.trim()) set.add(e.courseName.trim());
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [courses, enquiries]);
+
+  const hasActiveFilters =
+    statusFilter !== "ALL" ||
+    searchQuery.trim() !== "" ||
+    courseFilter !== "ALL" ||
+    fromDate !== "" ||
+    toDate !== "";
 
   const filteredEnquiries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const fromBoundary = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : null;
-    const toBoundary = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : null;
+    const fromMs = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : null;
+    const toMs = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : null;
 
-    return enquiries.filter((enq) => {
-      if (statusFilter !== "ALL" && enq.status !== statusFilter) return false;
+    return enquiries.filter((e) => {
+      if (statusFilter !== "ALL" && e.status !== statusFilter) return false;
+      if (courseFilter !== "ALL" && e.courseName !== courseFilter) return false;
 
-      if (fromBoundary !== null || toBoundary !== null) {
-        const createdTime = new Date(enq.createdAt).getTime();
-        if (!Number.isNaN(createdTime)) {
-          if (fromBoundary !== null && createdTime < fromBoundary) return false;
-          if (toBoundary !== null && createdTime > toBoundary) return false;
-        }
+      if (fromMs !== null || toMs !== null) {
+        const createdMs = new Date(e.createdAt).getTime();
+        if (Number.isNaN(createdMs)) return false;
+        if (fromMs !== null && createdMs < fromMs) return false;
+        if (toMs !== null && createdMs > toMs) return false;
       }
 
       if (!q) return true;
       return (
-        enq.name.toLowerCase().includes(q) ||
-        (enq.email ?? "").toLowerCase().includes(q) ||
-        enq.mobile.toLowerCase().includes(q) ||
-        enq.city.toLowerCase().includes(q) ||
-        enq.courseName.toLowerCase().includes(q) ||
-        (enq.message ?? "").toLowerCase().includes(q)
+        e.name.toLowerCase().includes(q) ||
+        (e.email ?? "").toLowerCase().includes(q) ||
+        e.mobile.toLowerCase().includes(q) ||
+        e.city.toLowerCase().includes(q) ||
+        e.courseName.toLowerCase().includes(q)
       );
     });
-  }, [enquiries, statusFilter, fromDate, toDate, searchQuery]);
+  }, [enquiries, statusFilter, courseFilter, fromDate, toDate, searchQuery]);
 
-  const hasActiveFilters = Boolean(
-    statusFilter !== "ALL" || searchQuery.trim() || fromDate || toDate,
-  );
-
-  const totalPages = Math.max(1, Math.ceil(filteredEnquiries.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(filteredEnquiries.length / perPage));
   const safePage = Math.min(currentPage, totalPages);
-  const startIndex = (safePage - 1) * pageSize;
-  const paginatedEnquiries = filteredEnquiries.slice(startIndex, startIndex + pageSize);
-  const showingFrom = filteredEnquiries.length === 0 ? 0 : startIndex + 1;
-  const showingTo = Math.min(startIndex + pageSize, filteredEnquiries.length);
-  const paginationItems = getPaginationRange(safePage, totalPages);
 
-  function clearAllFilters() {
-    setStatusFilter("ALL");
+  const paginatedEnquiries = useMemo(() => {
+    const start = (safePage - 1) * perPage;
+    return filteredEnquiries.slice(start, start + perPage);
+  }, [filteredEnquiries, safePage, perPage]);
+
+  const pageRangeStart = filteredEnquiries.length === 0 ? 0 : (safePage - 1) * perPage + 1;
+  const pageRangeEnd = Math.min(safePage * perPage, filteredEnquiries.length);
+
+  function clearFilters() {
+    onStatusFilterChange("ALL");
     setSearchQuery("");
+    setCourseFilter("ALL");
     setFromDate("");
     setToDate("");
     setCurrentPage(1);
@@ -230,58 +228,75 @@ export function EnquiriesManager({
 
   async function refreshEnquiries() {
     setIsRefreshing(true);
-    setErrorMessage(null);
+    setErrorBanner(null);
     try {
       const res = await fetch(`${getPublicApiUrl()}/api/admin/enquiries`, {
-        method: "GET",
         credentials: "include",
-        cache: "no-store",
       });
       const data = (await res.json().catch(() => ({}))) as {
         enquiries?: EnquiryRecord[];
         error?: string;
       };
-      if (!res.ok || !Array.isArray(data.enquiries)) {
-        setErrorMessage(data.error || "Unable to refresh enquiries. Please try again.");
+      if (!res.ok || !data.enquiries) {
+        const msg = data.error || "Unable to refresh enquiries.";
+        setErrorBanner(msg);
+        onNotify(msg);
         return;
       }
       onEnquiriesChange(() => data.enquiries!);
       onNotify("Enquiries refreshed.");
     } catch {
-      setErrorMessage("Network error while loading enquiries. Check backend connection.");
+      const msg = "Network error while loading enquiries.";
+      setErrorBanner(msg);
+      onNotify(msg);
     } finally {
       setIsRefreshing(false);
     }
   }
 
-  async function handleInlineStatusChange(enquiry: EnquiryRecord, nextStatus: EnquiryStatusType) {
-    if (enquiry.status === nextStatus) return;
-    setSavingRowId(enquiry.id);
-    setErrorMessage(null);
+  async function patchEnquiry(
+    id: string,
+    payload: { status?: EnquiryStatusType; notes?: string | null },
+  ): Promise<EnquiryRecord | null> {
+    setSavingId(id);
+    setErrorBanner(null);
     try {
-      const res = await fetch(`${getPublicApiUrl()}/api/admin/enquiries/${enquiry.id}`, {
+      const res = await fetch(`${getPublicApiUrl()}/api/admin/enquiries/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ status: nextStatus }),
+        body: JSON.stringify(payload),
       });
       const data = (await res.json().catch(() => ({}))) as {
         enquiry?: EnquiryRecord;
         error?: string;
       };
       if (!res.ok || !data.enquiry) {
-        setErrorMessage(data.error || "Failed to update enquiry status.");
-        return;
+        const msg = data.error || "Failed to update enquiry.";
+        setErrorBanner(msg);
+        onNotify(msg);
+        return null;
       }
-      onEnquiriesChange((prev) => prev.map((e) => (e.id === enquiry.id ? data.enquiry! : e)));
-      if (selectedEnquiryId === enquiry.id) {
-        setDrawerStatus(data.enquiry.status);
-      }
-      onNotify(`Marked ${enquiry.name} as ${formatStatusLabel(nextStatus)}.`);
+      onEnquiriesChange((prev) => prev.map((e) => (e.id === id ? data.enquiry! : e)));
+      return data.enquiry;
     } catch {
-      setErrorMessage("Network error while updating enquiry status.");
+      const msg = "Network error while updating enquiry.";
+      setErrorBanner(msg);
+      onNotify(msg);
+      return null;
     } finally {
-      setSavingRowId(null);
+      setSavingId(null);
+    }
+  }
+
+  async function handleStatusChange(enquiry: EnquiryRecord, nextStatus: EnquiryStatusType) {
+    if (enquiry.status === nextStatus) return;
+    const updated = await patchEnquiry(enquiry.id, { status: nextStatus });
+    if (updated) {
+      if (selectedEnquiryId === enquiry.id) {
+        setDrawerStatus(updated.status);
+      }
+      onNotify(`Status updated to ${nextStatus}.`);
     }
   }
 
@@ -289,48 +304,45 @@ export function EnquiriesManager({
     setSelectedEnquiryId(enquiry.id);
     setDrawerStatus(enquiry.status);
     setDrawerNotes(enquiry.notes ?? "");
-    setDrawerError(null);
   }
 
-  async function handleSaveDrawerChanges(e: React.FormEvent) {
+  async function handleSaveDrawer(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedEnquiry) return;
-    setSavingDrawer(true);
-    setDrawerError(null);
-    try {
-      const res = await fetch(`${getPublicApiUrl()}/api/admin/enquiries/${selectedEnquiry.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          status: drawerStatus,
-          notes: drawerNotes,
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        enquiry?: EnquiryRecord;
-        error?: string;
-      };
-      if (!res.ok || !data.enquiry) {
-        setDrawerError(data.error || "Unable to save follow-up changes.");
-        return;
-      }
-      onEnquiriesChange((prev) =>
-        prev.map((item) => (item.id === selectedEnquiry.id ? data.enquiry! : item)),
-      );
-      setDrawerStatus(data.enquiry.status);
-      setDrawerNotes(data.enquiry.notes ?? "");
-      onNotify("Enquiry details updated.");
-    } catch {
-      setDrawerError("Network error while saving changes.");
-    } finally {
-      setSavingDrawer(false);
+    const updated = await patchEnquiry(selectedEnquiry.id, {
+      status: drawerStatus,
+      notes: drawerNotes,
+    });
+    if (updated) {
+      onNotify("Follow-up details saved.");
     }
+  }
+
+  function openNotesModal(enquiry: EnquiryRecord) {
+    setNotesTarget(enquiry);
+    setNotesModalDraft(enquiry.notes ?? "");
+    setNotesModalError(null);
+  }
+
+  async function handleSaveNotesModal(e: React.FormEvent) {
+    e.preventDefault();
+    if (!notesTarget) return;
+    setNotesModalError(null);
+    const updated = await patchEnquiry(notesTarget.id, { notes: notesModalDraft });
+    if (!updated) {
+      setNotesModalError("Unable to save staff note. Please try again.");
+      return;
+    }
+    if (selectedEnquiryId === notesTarget.id) {
+      setDrawerNotes(updated.notes ?? "");
+    }
+    setNotesTarget(null);
+    onNotify("Staff note saved.");
   }
 
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
-    setDeleting(true);
+    setIsDeleting(true);
     setDeleteError(null);
     try {
       const res = await fetch(`${getPublicApiUrl()}/api/admin/enquiries/${deleteTarget.id}`, {
@@ -342,7 +354,7 @@ export function EnquiriesManager({
         setDeleteError(data.error || "Unable to delete enquiry.");
         return;
       }
-      onEnquiriesChange((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+      onEnquiriesChange((prev) => prev.filter((e) => e.id !== deleteTarget.id));
       if (selectedEnquiryId === deleteTarget.id) {
         setSelectedEnquiryId(null);
       }
@@ -351,7 +363,7 @@ export function EnquiriesManager({
     } catch {
       setDeleteError("Network error while deleting enquiry.");
     } finally {
-      setDeleting(false);
+      setIsDeleting(false);
     }
   }
 
@@ -359,42 +371,47 @@ export function EnquiriesManager({
     if (filteredEnquiries.length === 0) return;
 
     const headers = [
-      "Enquiry ID",
+      "ID",
       "Student Name",
       "Email",
-      "Phone",
+      "Mobile",
       "City",
-      "Course",
+      "Interested Course",
       "Message",
       "Status",
       "Staff Notes",
       "Source Page",
-      "Submitted Date",
+      "Submitted At",
       "Last Updated",
     ];
 
-    const rows = filteredEnquiries.map((enq) => [
-      escapeCsvCell(enq.id),
-      escapeCsvCell(enq.name),
-      escapeCsvCell(enq.email ?? ""),
-      escapeCsvCell(enq.mobile),
-      escapeCsvCell(enq.city),
-      escapeCsvCell(enq.courseName),
-      escapeCsvCell(enq.message ?? ""),
-      escapeCsvCell(formatStatusLabel(enq.status)),
-      escapeCsvCell(enq.notes ?? ""),
-      escapeCsvCell(enq.sourcePage ?? ""),
-      escapeCsvCell(formatIsoDate(enq.createdAt)),
-      escapeCsvCell(formatIsoDate(enq.updatedAt)),
+    const rows = filteredEnquiries.map((e) => [
+      e.id,
+      e.name,
+      e.email ?? "",
+      e.mobile,
+      e.city,
+      e.courseName,
+      e.message ?? "",
+      e.status,
+      e.notes ?? "",
+      e.sourcePage ?? "",
+      new Date(e.createdAt).toLocaleString("en-IN"),
+      new Date(e.updatedAt).toLocaleString("en-IN"),
     ]);
 
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\r\n");
-    const blob = new Blob([`\uFEFF${csvContent}`], { type: "text/csv;charset=utf-8;" });
+    const csvContent =
+      "\uFEFF" +
+      [headers, ...rows]
+        .map((row) => row.map((cell) => escapeCsvCell(String(cell))).join(","))
+        .join("\r\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    const dateStamp = new Date().toISOString().slice(0, 10);
+    const stamp = new Date().toISOString().slice(0, 10);
     link.href = url;
-    link.download = `viralstan-enquiries-${dateStamp}.csv`;
+    link.download = `viralstan-enquiries-${stamp}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -402,63 +419,170 @@ export function EnquiriesManager({
     onNotify(`Exported ${filteredEnquiries.length} enquiries to CSV.`);
   }
 
-  async function copyMobile(enquiry: EnquiryRecord) {
+  async function copyMobile(mobile: string, id: string) {
     try {
-      await navigator.clipboard.writeText(enquiry.mobile);
-      setCopiedPhoneId(enquiry.id);
-      setTimeout(() => setCopiedPhoneId((prev) => (prev === enquiry.id ? null : prev)), 2000);
+      await navigator.clipboard.writeText(mobile);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
     } catch {
-      onNotify("Could not copy mobile number.");
+      onNotify("Could not copy number.");
     }
   }
 
+  const pageNumbers = useMemo(() => {
+    const pages: (number | "...")[] = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (safePage > 3) pages.push("...");
+      const start = Math.max(2, safePage - 1);
+      const end = Math.min(totalPages - 1, safePage + 1);
+      for (let i = start; i <= end; i++) pages.push(i);
+      if (safePage < totalPages - 2) pages.push("...");
+      pages.push(totalPages);
+    }
+    return pages;
+  }, [safePage, totalPages]);
+
   return (
     <div className="space-y-5">
-      {/* Filter & Export Header Card */}
-      <div className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h2 className="font-display text-xl font-bold tracking-tight text-[#0F172A]">
-              Visitor Enquiries ({filteredEnquiries.length})
-            </h2>
-            <p className="mt-1 text-sm text-[#64748B]">
-              All submissions from the public enquiry &amp; contact forms stored in{" "}
-              {databaseConnected ? "MySQL" : "the local dev store"}.
-            </p>
+      {/* Four Statistics Cards */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {[
+          {
+            label: "Total Enquiries",
+            value: counts.ALL,
+            icon: Users,
+            tone: "bg-[#E9EEFF] text-[#2546F0]",
+            filter: "ALL" as const,
+          },
+          {
+            label: "New",
+            value: counts.NEW,
+            icon: Clock,
+            tone: "bg-sky-50 text-sky-600",
+            filter: "NEW" as const,
+          },
+          {
+            label: "Contacted",
+            value: counts.CONTACTED,
+            icon: PhoneCall,
+            tone: "bg-amber-50 text-amber-600",
+            filter: "CONTACTED" as const,
+          },
+          {
+            label: "Enrolled",
+            value: counts.ENROLLED,
+            icon: CheckCircle2,
+            tone: "bg-emerald-50 text-emerald-600",
+            filter: "ENROLLED" as const,
+          },
+        ].map((stat) => {
+          const isActive = statusFilter === stat.filter;
+          return (
+            <button
+              key={stat.label}
+              type="button"
+              onClick={() => {
+                onStatusFilterChange(stat.filter);
+                setCurrentPage(1);
+              }}
+              className={`flex items-center justify-between gap-3 rounded-2xl border bg-white p-5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition ${
+                isActive
+                  ? "border-[#2546F0]/45 ring-2 ring-[#2546F0]/10"
+                  : "border-[#E2E8F0] hover:border-[#CBD5E1]"
+              }`}
+            >
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                  {stat.label}
+                </p>
+                <p className="mt-1.5 font-display text-3xl font-bold leading-none text-[#0F172A]">
+                  {stat.value}
+                </p>
+              </div>
+              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${stat.tone}`}>
+                <stat.icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Filter & Export Toolbar */}
+      <div className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Status Pills */}
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by status">
+            {(
+              [
+                { id: "ALL", label: "All" },
+                { id: "NEW", label: "New" },
+                { id: "CONTACTED", label: "Contacted" },
+                { id: "ENROLLED", label: "Enrolled" },
+              ] as const
+            ).map((item) => {
+              const active = statusFilter === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onStatusFilterChange(item.id);
+                    setCurrentPage(1);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    active
+                      ? "bg-[#2546F0] text-white shadow-sm shadow-[#2546F0]/25"
+                      : "bg-[#F4F6FF] text-[#334155] hover:bg-[#E9EEFF]"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
+                      active ? "bg-white/20 text-white" : "bg-white text-[#475569]"
+                    }`}
+                  >
+                    {counts[item.id]}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          {/* Refresh & Export */}
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={refreshEnquiries}
               disabled={isRefreshing}
-              title="Refresh enquiries"
-              aria-label="Refresh enquiries"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#475569] shadow-2xs transition hover:border-[#CBD5E1] hover:bg-[#F8FAFC] hover:text-[#0F172A] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#334155] transition hover:border-[#2546F0] hover:text-[#2546F0] disabled:opacity-60"
             >
               <RefreshCw
-                className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
+                className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin text-[#2546F0]" : ""}`}
                 aria-hidden="true"
               />
+              Refresh
             </button>
 
             <button
               type="button"
               onClick={handleExportCsv}
               disabled={filteredEnquiries.length === 0}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 text-sm font-semibold text-[#0F172A] shadow-2xs transition hover:border-[#CBD5E1] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:opacity-45"
             >
-              <Download className="h-4 w-4 text-[#475569]" aria-hidden="true" />
-              Export CSV
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Export CSV ({filteredEnquiries.length})
             </button>
           </div>
         </div>
 
-        {/* Single-Row Clean Filters */}
-        <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="relative flex-1">
+        {/* Search, Course, Date Range & Clear Filters */}
+        <div className="grid gap-2.5 border-t border-[#F1F5F9] pt-3 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="relative lg:col-span-4">
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94A3B8]"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
               aria-hidden="true"
             />
             <input
@@ -469,8 +593,8 @@ export function EnquiriesManager({
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Search by name, email, phone, course..."
-              className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white pl-10 pr-9 text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition focus:border-[#2546F0] focus:outline-none focus:ring-3 focus:ring-[#2546F0]/10"
+              placeholder="Search name, email, mobile, city or course..."
+              className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-2 pl-9 pr-8 text-xs font-medium text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#2546F0] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2546F0]/10"
             />
             {searchQuery && (
               <button
@@ -480,97 +604,104 @@ export function EnquiriesManager({
                   setSearchQuery("");
                   setCurrentPage(1);
                 }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[#94A3B8] hover:text-[#0F172A]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:flex lg:items-center">
-            <div className="relative lg:w-44">
-              <select
-                aria-label="Filter by status"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value as StatusFilter);
-                  setCurrentPage(1);
-                }}
-                className="h-11 w-full appearance-none rounded-xl border border-[#E2E8F0] bg-white pl-3.5 pr-9 text-sm font-medium text-[#0F172A] transition focus:border-[#2546F0] focus:outline-none focus:ring-3 focus:ring-[#2546F0]/10"
-              >
-                <option value="ALL">All Statuses</option>
-                <option value="NEW">New</option>
-                <option value="CONTACTED">Contacted</option>
-                <option value="ENROLLED">Enrolled</option>
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569]"
-                aria-hidden="true"
-              />
-            </div>
+          <div className="lg:col-span-3">
+            <select
+              aria-label="Filter by interested course"
+              value={courseFilter}
+              onChange={(e) => {
+                setCourseFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#0F172A] focus:border-[#2546F0] focus:bg-white focus:outline-none"
+            >
+              <option value="ALL">All Courses</option>
+              {courseOptions.map((courseName) => (
+                <option key={courseName} value={courseName}>
+                  {courseName}
+                </option>
+              ))}
+            </select>
+          </div>
 
+          <div className="flex items-center gap-2 lg:col-span-2">
+            <label htmlFor="enq-from-date" className="shrink-0 text-[11px] font-semibold text-[#64748B]">
+              From
+            </label>
             <input
+              id="enq-from-date"
               type="date"
-              aria-label="From date"
               value={fromDate}
               max={toDate || undefined}
               onChange={(e) => {
                 setFromDate(e.target.value);
                 setCurrentPage(1);
               }}
-              className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 text-sm text-[#334155] transition focus:border-[#2546F0] focus:outline-none focus:ring-3 focus:ring-[#2546F0]/10 lg:w-44"
+              className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[#2546F0] focus:bg-white focus:outline-none"
             />
+          </div>
 
+          <div className="flex items-center gap-2 lg:col-span-2">
+            <label htmlFor="enq-to-date" className="shrink-0 text-[11px] font-semibold text-[#64748B]">
+              To
+            </label>
             <input
+              id="enq-to-date"
               type="date"
-              aria-label="To date"
               value={toDate}
               min={fromDate || undefined}
               onChange={(e) => {
                 setToDate(e.target.value);
                 setCurrentPage(1);
               }}
-              className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 text-sm text-[#334155] transition focus:border-[#2546F0] focus:outline-none focus:ring-3 focus:ring-[#2546F0]/10 lg:w-44"
+              className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[#2546F0] focus:bg-white focus:outline-none"
             />
+          </div>
 
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={clearAllFilters}
-                title="Clear filters"
-                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 text-xs font-semibold text-[#475569] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
-              >
-                <FilterX className="h-3.5 w-3.5" aria-hidden="true" />
-                Reset
-              </button>
-            )}
+          <div className="flex items-center justify-end lg:col-span-1">
+            <button
+              type="button"
+              onClick={clearFilters}
+              disabled={!hasActiveFilters}
+              title="Clear all filters"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#475569] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <FilterX className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="lg:hidden xl:inline">Clear</span>
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Error Alert State */}
-      {errorMessage && (
+      {/* Error State Banner */}
+      {errorBanner && (
         <div
           role="alert"
           className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
         >
           <div className="flex items-center gap-2.5">
             <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
-            <span className="font-medium">{errorMessage}</span>
+            <span className="font-medium">{errorBanner}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={refreshEnquiries}
-              className="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-rose-700 shadow-xs ring-1 ring-rose-200 hover:bg-rose-100/60"
+              className="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100"
             >
               Retry
             </button>
             <button
               type="button"
+              onClick={() => setErrorBanner(null)}
               aria-label="Dismiss error"
-              onClick={() => setErrorMessage(null)}
-              className="rounded-lg p-1 text-rose-600 hover:bg-rose-100"
+              className="rounded-lg p-1 text-rose-500 hover:bg-rose-100"
             >
               <X className="h-4 w-4" />
             </button>
@@ -578,195 +709,268 @@ export function EnquiriesManager({
         </div>
       )}
 
-      {/* Main Clean Table Card */}
-      <div className="overflow-hidden rounded-3xl border border-[#E2E8F0] bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+      {/* Main Data Table Card */}
+      <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         {isRefreshing ? (
-          <div className="divide-y divide-[#EEF2F7] px-6 py-3">
-            {Array.from({ length: 5 }).map((_, idx) => (
-              <div key={idx} className="flex items-center justify-between gap-4 py-4 animate-pulse">
-                <div className="space-y-1.5">
-                  <div className="h-4 w-32 rounded bg-slate-200" />
-                  <div className="h-3 w-44 rounded bg-slate-100" />
+          <div className="divide-y divide-[#F1F5F9] p-4" aria-busy="true" aria-label="Loading enquiries">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-4 py-3.5">
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 animate-pulse rounded-full bg-slate-200" />
+                  <div className="space-y-1.5">
+                    <div className="h-3.5 w-32 animate-pulse rounded bg-slate-200" />
+                    <div className="h-3 w-44 animate-pulse rounded bg-slate-100" />
+                  </div>
                 </div>
-                <div className="hidden h-3.5 w-24 rounded bg-slate-100 sm:block" />
-                <div className="hidden h-3.5 w-36 rounded bg-slate-100 md:block" />
-                <div className="hidden h-3.5 w-40 rounded bg-slate-100 lg:block" />
-                <div className="h-7 w-24 rounded-full bg-slate-100" />
+                <div className="hidden h-3.5 w-24 animate-pulse rounded bg-slate-100 sm:block" />
+                <div className="hidden h-3.5 w-28 animate-pulse rounded bg-slate-100 md:block" />
+                <div className="h-7 w-24 animate-pulse rounded-lg bg-slate-100" />
               </div>
             ))}
           </div>
         ) : filteredEnquiries.length === 0 ? (
-          <div className="px-6 py-16 text-center">
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#EFF6FF] text-[#2546F0]">
-              <Users className="h-7 w-7" aria-hidden="true" />
+          <div className="px-6 py-14 text-center">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#F4F6FF] text-[#2546F0]">
+              {enquiries.length === 0 ? (
+                <Inbox className="h-6 w-6" aria-hidden="true" />
+              ) : (
+                <FileSpreadsheet className="h-6 w-6" aria-hidden="true" />
+              )}
             </span>
-            <h3 className="mt-4 font-display text-lg font-bold text-[#0F172A]">
+            <h3 className="mt-4 font-display text-base font-bold text-[#0F172A]">
               {enquiries.length === 0
-                ? "No visitor enquiries yet"
-                : "No enquiries match your current filters"}
+                ? "No student enquiries yet"
+                : "No enquiries match your filters"}
             </h3>
-            <p className="mx-auto mt-1.5 max-w-md text-sm text-[#64748B]">
+            <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-[#64748B]">
               {enquiries.length === 0
-                ? "New enquiries submitted through the website forms will appear here automatically."
-                : "Try adjusting your search text, status filter, or date range."}
+                ? "Student enquiries submitted through the website forms will appear here automatically."
+                : "Try adjusting your search query, status, course, or date range to view matching enquiries."}
             </p>
-            {hasActiveFilters && (
+            <div className="mt-5 flex justify-center gap-2.5">
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#2546F0] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1A35C9]"
+                >
+                  <FilterX className="h-3.5 w-3.5" aria-hidden="true" />
+                  Clear Filters
+                </button>
+              )}
               <button
                 type="button"
-                onClick={clearAllFilters}
-                className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-[#2546F0] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1A35C9]"
+                onClick={refreshEnquiries}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:border-[#2546F0] hover:text-[#2546F0]"
               >
-                <FilterX className="h-3.5 w-3.5" aria-hidden="true" />
-                Reset Filters
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Refresh
               </button>
-            )}
+            </div>
           </div>
         ) : (
           <>
-            {/* Desktop Clean Table */}
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[920px] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-[#EEF2F7] bg-[#F8FAFC]/80 text-[11px] font-semibold uppercase tracking-[0.07em] text-[#64748B]">
-                    <th scope="col" className="px-6 py-3.5">Visitor</th>
-                    <th scope="col" className="px-5 py-3.5">Phone</th>
-                    <th scope="col" className="px-5 py-3.5">Course</th>
-                    <th scope="col" className="px-5 py-3.5">Message</th>
-                    <th scope="col" className="px-5 py-3.5">Submitted</th>
-                    <th scope="col" className="px-5 py-3.5">Status</th>
-                    <th scope="col" className="px-6 py-3.5 text-right">Actions</th>
+            {/* Desktop / Tablet Sticky-Header Data Table */}
+            <div className="hidden max-h-[65vh] overflow-auto md:block">
+              <table className="w-full min-w-[1060px] border-collapse text-left text-xs">
+                <thead className="sticky top-0 z-10 border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                  <tr>
+                    <th className="px-4 py-3">Student</th>
+                    <th className="px-3 py-3">Mobile</th>
+                    <th className="px-3 py-3">City</th>
+                    <th className="px-3 py-3">Interested Course</th>
+                    <th className="px-3 py-3">Message Preview</th>
+                    <th className="px-3 py-3">Submitted</th>
+                    <th className="px-3 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F5F9]">
+                <tbody className="divide-y divide-[#EEF2F7]">
                   {paginatedEnquiries.map((enq) => {
-                    const submittedDate = formatIsoDate(enq.createdAt);
-                    const isSaving = savingRowId === enq.id;
-
+                    const { dateText, timeText } = formatDateParts(enq.createdAt);
+                    const isRowSaving = savingId === enq.id;
+                    const initial = enq.name.trim().charAt(0).toUpperCase() || "S";
                     return (
                       <tr
                         key={enq.id}
-                        className="transition-colors hover:bg-[#F8FAFF]"
+                        className="group transition-colors hover:bg-[#F8FAFF]"
                       >
-                        {/* Visitor (Name + Email) */}
-                        <td className="px-6 py-4 align-middle">
-                          <button
-                            type="button"
-                            onClick={() => openDetailsDrawer(enq)}
-                            className="block max-w-[200px] truncate text-left text-sm font-semibold text-[#0F172A] transition hover:text-[#2546F0]"
-                          >
-                            {enq.name}
-                          </button>
-                          <p className="mt-0.5 max-w-[200px] truncate text-xs text-[#64748B]">
-                            {enq.email || "—"}
-                          </p>
+                        {/* Student Name & Email */}
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2.5">
+                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#E9EEFF] font-display text-xs font-bold text-[#2546F0]">
+                              {initial}
+                            </span>
+                            <div className="min-w-0">
+                              <button
+                                type="button"
+                                onClick={() => openDetailsDrawer(enq)}
+                                className="max-w-[11.5rem] truncate text-left text-[13px] font-semibold text-[#0F172A] hover:text-[#2546F0]"
+                              >
+                                {enq.name}
+                              </button>
+                              <p className="max-w-[12.5rem] truncate text-[11px] text-[#64748B]">
+                                {enq.email || "No email provided"}
+                              </p>
+                            </div>
+                          </div>
                         </td>
 
-                        {/* Phone */}
-                        <td className="whitespace-nowrap px-5 py-4 align-middle text-sm tabular-nums text-[#475569]">
-                          {enq.mobile ? (
+                        {/* Mobile Number */}
+                        <td className="whitespace-nowrap px-3 py-3 tabular-nums">
+                          <div className="flex items-center gap-1.5">
                             <a
-                              href={normalizeTelHref(enq.mobile)}
-                              className="transition hover:text-[#2546F0]"
+                              href={`tel:${enq.mobile.replace(/[^+\d]/g, "")}`}
+                              className="font-semibold text-[#0F172A] hover:text-[#2546F0]"
                             >
                               {enq.mobile}
                             </a>
-                          ) : (
-                            "—"
-                          )}
+                            <button
+                              type="button"
+                              onClick={() => copyMobile(enq.mobile, enq.id)}
+                              title="Copy mobile number"
+                              aria-label={`Copy ${enq.name}'s mobile number`}
+                              className="rounded p-1 text-[#94A3B8] opacity-0 transition hover:bg-[#E9EEFF] hover:text-[#2546F0] group-hover:opacity-100 focus:opacity-100"
+                            >
+                              {copiedId === enq.id ? (
+                                <Check className="h-3 w-3 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                            </button>
+                          </div>
                         </td>
 
-                        {/* Course / Subject */}
-                        <td className="px-5 py-4 align-middle">
-                          <p
+                        {/* City */}
+                        <td className="whitespace-nowrap px-3 py-3 font-medium text-[#334155]">
+                          {enq.city}
+                        </td>
+
+                        {/* Interested Course */}
+                        <td className="px-3 py-3">
+                          <span
                             title={enq.courseName}
-                            className="max-w-[210px] truncate text-sm font-medium text-[#0F172A]"
+                            className="inline-block max-w-[11.5rem] truncate rounded-full bg-[#E9EEFF]/80 px-2.5 py-1 text-[11px] font-semibold text-[#2546F0]"
                           >
                             {enq.courseName}
-                          </p>
+                          </span>
                         </td>
 
-                        {/* Message */}
-                        <td className="px-5 py-4 align-middle">
-                          <p
-                            title={enq.message || undefined}
-                            className="max-w-[230px] truncate text-sm text-[#475569]"
-                          >
-                            {enq.message || "—"}
-                          </p>
+                        {/* Message Preview */}
+                        <td className="px-3 py-3">
+                          <div className="max-w-[13rem]">
+                            {enq.message ? (
+                              <p
+                                title={enq.message}
+                                className="line-clamp-2 text-[12px] leading-snug text-[#475569]"
+                              >
+                                {enq.message}
+                              </p>
+                            ) : (
+                              <span className="text-[11px] italic text-[#94A3B8]">No message</span>
+                            )}
+                            {enq.notes && (
+                              <button
+                                type="button"
+                                onClick={() => openNotesModal(enq)}
+                                className="mt-1 inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 hover:bg-amber-100"
+                              >
+                                <StickyNote className="h-2.5 w-2.5" aria-hidden="true" />
+                                Note added
+                              </button>
+                            )}
+                          </div>
                         </td>
 
                         {/* Submitted Date */}
-                        <td
-                          title={new Date(enq.createdAt).toLocaleString("en-IN")}
-                          className="whitespace-nowrap px-5 py-4 align-middle text-sm tabular-nums text-[#64748B]"
-                        >
-                          {submittedDate}
+                        <td className="whitespace-nowrap px-3 py-3 tabular-nums">
+                          <p className="font-medium text-[#0F172A]">{dateText}</p>
+                          <p className="text-[11px] text-[#64748B]">{timeText}</p>
                         </td>
 
-                        {/* Status Pill Select */}
-                        <td className="whitespace-nowrap px-5 py-4 align-middle">
+                        {/* Status Dropdown */}
+                        <td className="whitespace-nowrap px-3 py-3">
                           <div className="inline-flex items-center gap-1.5">
-                            <div className="relative inline-flex items-center">
-                              <select
-                                aria-label={`Status for ${enq.name}`}
-                                value={enq.status}
-                                disabled={isSaving}
-                                onChange={(e) =>
-                                  handleInlineStatusChange(
-                                    enq,
-                                    e.target.value as EnquiryStatusType,
-                                  )
-                                }
-                                className={`cursor-pointer appearance-none rounded-full border py-1 pl-3.5 pr-8 text-xs font-semibold transition focus:outline-none disabled:cursor-wait disabled:opacity-70 ${STATUS_SELECT_STYLES[enq.status]}`}
-                              >
-                                {STATUS_OPTIONS.map((opt) => (
-                                  <option
-                                    key={opt.value}
-                                    value={opt.value}
-                                    className="bg-white text-[#0F172A]"
-                                  >
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
-                              <ChevronDown
-                                className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 opacity-75"
-                                aria-hidden="true"
-                              />
-                            </div>
-                            {isSaving && (
+                            <select
+                              aria-label={`Status for ${enq.name}`}
+                              value={enq.status}
+                              disabled={isRowSaving}
+                              onChange={(e) =>
+                                handleStatusChange(enq, e.target.value as EnquiryStatusType)
+                              }
+                              className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-bold transition focus:outline-none disabled:cursor-wait disabled:opacity-60 ${STATUS_SELECT_STYLE[enq.status]}`}
+                            >
+                              <option value="NEW">NEW</option>
+                              <option value="CONTACTED">CONTACTED</option>
+                              <option value="ENROLLED">ENROLLED</option>
+                            </select>
+                            {isRowSaving && (
                               <Loader2
                                 className="h-3.5 w-3.5 animate-spin text-[#2546F0]"
-                                aria-label="Saving status"
+                                aria-label="Saving"
                               />
                             )}
                           </div>
                         </td>
 
-                        {/* Minimal Actions */}
-                        <td className="whitespace-nowrap px-6 py-4 text-right align-middle">
+                        {/* Row Actions */}
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
-                              onClick={() => openDetailsDrawer(enq)}
-                              title="View full enquiry"
+                              title="View full enquiry details"
                               aria-label={`View details for ${enq.name}`}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#EFF6FF] hover:text-[#2546F0]"
+                              onClick={() => openDetailsDrawer(enq)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#334155] transition hover:border-[#2546F0] hover:text-[#2546F0]"
                             >
-                              <Eye className="h-4 w-4" aria-hidden="true" />
+                              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+
+                            <a
+                              href={`tel:${enq.mobile.replace(/[^+\d]/g, "")}`}
+                              title={`Call ${enq.mobile}`}
+                              aria-label={`Call ${enq.name}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#334155] transition hover:border-[#2546F0] hover:text-[#2546F0]"
+                            >
+                              <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                            </a>
+
+                            <a
+                              href={buildStudentWhatsAppUrl(enq)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="WhatsApp follow-up"
+                              aria-label={`WhatsApp follow-up with ${enq.name}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
+                            >
+                              <WhatsAppIcon className="h-3.5 w-3.5" />
+                            </a>
+
+                            <button
+                              type="button"
+                              title="Edit staff follow-up notes"
+                              aria-label={`Edit staff notes for ${enq.name}`}
+                              onClick={() => openNotesModal(enq)}
+                              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+                                enq.notes
+                                  ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
+                                  : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#2546F0] hover:text-[#2546F0]"
+                              }`}
+                            >
+                              <StickyNote className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
 
                             <button
                               type="button"
+                              title="Delete enquiry"
+                              aria-label={`Delete enquiry from ${enq.name}`}
                               onClick={() => {
                                 setDeleteTarget(enq);
                                 setDeleteError(null);
                               }}
-                              title="Delete enquiry"
-                              aria-label={`Delete enquiry from ${enq.name}`}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-rose-50 hover:text-rose-600"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-100 bg-rose-50 text-rose-600 transition hover:bg-rose-600 hover:text-white"
                             >
-                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                           </div>
                         </td>
@@ -777,164 +981,189 @@ export function EnquiriesManager({
               </table>
             </div>
 
-            {/* Compact Mobile Cards (< md) */}
-            <div className="divide-y divide-[#F1F5F9] md:hidden">
+            {/* Compact Mobile Card Layout */}
+            <div className="divide-y divide-[#EEF2F7] md:hidden">
               {paginatedEnquiries.map((enq) => {
-                const submittedDate = formatIsoDate(enq.createdAt);
-                const isSaving = savingRowId === enq.id;
-
+                const { dateText, timeText } = formatDateParts(enq.createdAt);
+                const isRowSaving = savingId === enq.id;
                 return (
                   <div key={enq.id} className="space-y-3 p-4">
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <button
                           type="button"
                           onClick={() => openDetailsDrawer(enq)}
-                          className="truncate text-left text-sm font-semibold text-[#0F172A] hover:text-[#2546F0]"
+                          className="truncate text-left font-display text-sm font-bold text-[#0F172A] hover:text-[#2546F0]"
                         >
                           {enq.name}
                         </button>
-                        <p className="truncate text-xs text-[#64748B]">{enq.email || "—"}</p>
+                        <p className="truncate text-xs text-[#64748B]">
+                          {enq.email || "No email provided"}
+                        </p>
                       </div>
 
-                      <div className="relative shrink-0">
-                        <select
-                          aria-label={`Status for ${enq.name}`}
-                          value={enq.status}
-                          disabled={isSaving}
-                          onChange={(e) =>
-                            handleInlineStatusChange(enq, e.target.value as EnquiryStatusType)
-                          }
-                          className={`appearance-none rounded-full border py-1 pl-3 pr-7 text-xs font-semibold ${STATUS_SELECT_STYLES[enq.status]}`}
-                        >
-                          {STATUS_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value} className="bg-white text-[#0F172A]">
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown
-                          className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 opacity-75"
-                          aria-hidden="true"
-                        />
-                      </div>
+                      <select
+                        aria-label={`Status for ${enq.name}`}
+                        value={enq.status}
+                        disabled={isRowSaving}
+                        onChange={(e) =>
+                          handleStatusChange(enq, e.target.value as EnquiryStatusType)
+                        }
+                        className={`shrink-0 rounded-lg border px-2 py-1 text-[11px] font-bold ${STATUS_SELECT_STYLE[enq.status]}`}
+                      >
+                        <option value="NEW">NEW</option>
+                        <option value="CONTACTED">CONTACTED</option>
+                        <option value="ENROLLED">ENROLLED</option>
+                      </select>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569]">
-                      <span className="font-medium tabular-nums text-[#0F172A]">
-                        {enq.mobile || "—"}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#334155]">
+                      <span className="font-semibold text-[#0F172A]">{enq.mobile}</span>
+                      <span>{enq.city}</span>
+                      <span className="text-[#64748B]">
+                        {dateText} {timeText}
                       </span>
-                      <span>•</span>
-                      <span className="font-medium text-[#0F172A]">{enq.courseName}</span>
-                      <span>•</span>
-                      <span className="tabular-nums text-[#64748B]">{submittedDate}</span>
+                    </div>
+
+                    <div>
+                      <span className="inline-block rounded-full bg-[#E9EEFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#2546F0]">
+                        {enq.courseName}
+                      </span>
                     </div>
 
                     {enq.message && (
-                      <p className="line-clamp-2 text-xs text-[#475569]">{enq.message}</p>
+                      <p className="line-clamp-2 rounded-xl bg-[#F8FAFC] px-3 py-2 text-xs text-[#475569]">
+                        {enq.message}
+                      </p>
                     )}
 
-                    <div className="flex items-center justify-end gap-1.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => openDetailsDrawer(enq)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-semibold text-[#334155] hover:border-[#2546F0] hover:text-[#2546F0]"
-                      >
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                        View
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDeleteTarget(enq);
-                          setDeleteError(null);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Delete
-                      </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <div className="flex items-center gap-1.5">
+                        <a
+                          href={`tel:${enq.mobile.replace(/[^+\d]/g, "")}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-semibold text-[#0F172A]"
+                        >
+                          <PhoneCall className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
+                          Call
+                        </a>
+                        <a
+                          href={buildStudentWhatsAppUrl(enq)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white"
+                        >
+                          <WhatsAppIcon className="h-3.5 w-3.5" />
+                          WhatsApp
+                        </a>
+                      </div>
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openDetailsDrawer(enq)}
+                          aria-label={`View ${enq.name}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#334155]"
+                        >
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openNotesModal(enq)}
+                          aria-label={`Notes for ${enq.name}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#334155]"
+                        >
+                          <StickyNote className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteTarget(enq);
+                            setDeleteError(null);
+                          }}
+                          aria-label={`Delete ${enq.name}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-100 bg-rose-50 text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
               })}
             </div>
-
-            {/* Clean Pagination Footer (only shown when > 10 records or multiple pages) */}
-            {filteredEnquiries.length > 10 && (
-              <div className="flex flex-col gap-3 border-t border-[#F1F5F9] bg-[#F8FAFC]/60 px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-3 text-xs text-[#64748B]">
-                  <span>
-                    Showing <strong className="text-[#0F172A]">{showingFrom}</strong>–
-                    <strong className="text-[#0F172A]">{showingTo}</strong> of{" "}
-                    <strong className="text-[#0F172A]">{filteredEnquiries.length}</strong>
-                  </span>
-
-                  <label className="inline-flex items-center gap-1.5">
-                    <span>Rows:</span>
-                    <select
-                      aria-label="Records per page"
-                      value={pageSize}
-                      onChange={(e) => {
-                        setPageSize(Number(e.target.value) as PageSize);
-                        setCurrentPage(1);
-                      }}
-                      className="rounded-lg border border-[#E2E8F0] bg-white px-2 py-1 text-xs font-semibold text-[#0F172A] focus:border-[#2546F0] focus:outline-none"
-                    >
-                      <option value={10}>10</option>
-                      <option value={25}>25</option>
-                      <option value={50}>50</option>
-                    </select>
-                  </label>
-                </div>
-
-                <div className="flex items-center gap-1" role="navigation" aria-label="Enquiries pagination">
-                  <button
-                    type="button"
-                    disabled={safePage <= 1}
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-semibold text-[#334155] transition hover:border-[#2546F0] hover:text-[#2546F0] disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                    Prev
-                  </button>
-
-                  {paginationItems.map((item, idx) =>
-                    item === "ellipsis" ? (
-                      <span key={`ellipsis-${idx}`} className="px-1.5 text-xs text-[#64748B]">
-                        ...
-                      </span>
-                    ) : (
-                      <button
-                        key={item}
-                        type="button"
-                        onClick={() => setCurrentPage(item)}
-                        aria-current={safePage === item ? "page" : undefined}
-                        className={`inline-flex h-8 min-w-[2rem] items-center justify-center rounded-lg px-2 text-xs font-semibold transition ${
-                          safePage === item
-                            ? "bg-[#2546F0] text-white"
-                            : "border border-[#E2E8F0] bg-white text-[#334155] hover:border-[#2546F0] hover:text-[#2546F0]"
-                        }`}
-                      >
-                        {item}
-                      </button>
-                    ),
-                  )}
-
-                  <button
-                    type="button"
-                    disabled={safePage >= totalPages}
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-xs font-semibold text-[#334155] transition hover:border-[#2546F0] hover:text-[#2546F0] disabled:cursor-not-allowed disabled:opacity-45"
-                  >
-                    Next
-                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            )}
           </>
         )}
+
+        {/* Pagination Footer */}
+        <div className="flex flex-col gap-3 border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#64748B]">
+            <span>
+              Showing <strong className="text-[#0F172A]">{pageRangeStart}</strong>–
+              <strong className="text-[#0F172A]">{pageRangeEnd}</strong> of{" "}
+              <strong className="text-[#0F172A]">{filteredEnquiries.length}</strong> enquiries
+            </span>
+            <label className="inline-flex items-center gap-1.5">
+              <span>Rows:</span>
+              <select
+                aria-label="Records per page"
+                value={perPage}
+                onChange={(e) => {
+                  setPerPage(Number(e.target.value) as 10 | 25 | 50);
+                  setCurrentPage(1);
+                }}
+                className="rounded-lg border border-[#E2E8F0] bg-white px-2 py-1 text-xs font-semibold text-[#0F172A] focus:border-[#2546F0] focus:outline-none"
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              aria-label="Previous page"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#334155] transition hover:border-[#2546F0] hover:text-[#2546F0] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            {pageNumbers.map((item, idx) =>
+              item === "..." ? (
+                <span key={`ellipsis-${idx}`} className="px-1.5 text-xs text-[#94A3B8]">
+                  …
+                </span>
+              ) : (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setCurrentPage(item)}
+                  aria-current={safePage === item ? "page" : undefined}
+                  className={`inline-flex h-8 min-w-[2rem] items-center justify-center rounded-lg px-2 text-xs font-semibold transition ${
+                    safePage === item
+                      ? "bg-[#2546F0] text-white shadow-xs"
+                      : "border border-[#E2E8F0] bg-white text-[#334155] hover:border-[#2546F0] hover:text-[#2546F0]"
+                  }`}
+                >
+                  {item}
+                </button>
+              ),
+            )}
+
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              aria-label="Next page"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#334155] transition hover:border-[#2546F0] hover:text-[#2546F0] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* ENQUIRY DETAILS SIDE DRAWER */}
@@ -943,18 +1172,15 @@ export function EnquiriesManager({
           role="dialog"
           aria-modal="true"
           aria-label={`Enquiry details for ${selectedEnquiry.name}`}
-          className="fixed inset-0 z-50 flex justify-end bg-slate-950/55 backdrop-blur-[1px]"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !savingDrawer) {
-              setSelectedEnquiryId(null);
-            }
-          }}
+          className="fixed inset-0 z-50 flex justify-end bg-slate-950/55 backdrop-blur-[2px]"
+          onMouseDown={(e) => e.target === e.currentTarget && setSelectedEnquiryId(null)}
         >
           <div className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
-            <div className="flex items-start justify-between gap-3 border-b border-[#E2E8F0] px-6 py-5">
-              <div className="flex min-w-0 items-center gap-3.5">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2546F0] to-[#7c3aed] font-display text-sm font-bold text-white">
-                  {getInitials(selectedEnquiry.name)}
+            {/* Drawer Header */}
+            <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] px-6 py-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#2546F0] to-[#7c3aed] font-display text-base font-bold text-white">
+                  {selectedEnquiry.name.trim().charAt(0).toUpperCase() || "S"}
                 </span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -962,13 +1188,9 @@ export function EnquiriesManager({
                       {selectedEnquiry.name}
                     </h2>
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_PILL_STYLES[selectedEnquiry.status]}`}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${STATUS_BADGE[selectedEnquiry.status]}`}
                     >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT_STYLES[selectedEnquiry.status]}`}
-                        aria-hidden="true"
-                      />
-                      {formatStatusLabel(selectedEnquiry.status)}
+                      {selectedEnquiry.status}
                     </span>
                   </div>
                   <p className="mt-0.5 truncate text-xs text-[#64748B]">
@@ -978,21 +1200,23 @@ export function EnquiriesManager({
               </div>
               <button
                 type="button"
-                aria-label="Close enquiry drawer"
                 onClick={() => setSelectedEnquiryId(null)}
-                className="rounded-full p-2 text-[#64748B] transition hover:bg-[#F1F4FB] hover:text-[#0F172A]"
+                aria-label="Close enquiry details"
+                className="rounded-full p-2 text-slate-400 hover:bg-[#F1F5F9] hover:text-slate-700"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
+            {/* Drawer Body */}
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+              {/* Quick Contact Actions */}
               <div className="flex flex-wrap gap-2">
                 <a
-                  href={normalizeTelHref(selectedEnquiry.mobile)}
+                  href={`tel:${selectedEnquiry.mobile.replace(/[^+\d]/g, "")}`}
                   className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#2546F0] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#1A35C9]"
                 >
-                  <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
+                  <PhoneCall className="h-4 w-4" aria-hidden="true" />
                   Call Student
                 </a>
                 <a
@@ -1001,37 +1225,33 @@ export function EnquiriesManager({
                   rel="noopener noreferrer"
                   className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
                 >
-                  <WhatsAppIcon className="h-3.5 w-3.5" />
+                  <WhatsAppIcon className="h-4 w-4" />
                   WhatsApp
                 </a>
                 {selectedEnquiry.email && (
                   <a
                     href={`mailto:${selectedEnquiry.email}`}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#2546F0] hover:text-[#2546F0]"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] hover:border-[#2546F0] hover:text-[#2546F0]"
                   >
-                    <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Mail className="h-4 w-4" aria-hidden="true" />
                     Email
                   </a>
                 )}
               </div>
 
-              <div className="grid gap-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:grid-cols-2">
+              {/* Lead Metadata Grid */}
+              <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-xs">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                    Phone Number
-                  </p>
-                  <div className="mt-1 flex items-center gap-2">
-                    <span className="text-sm font-semibold tabular-nums text-[#0F172A]">
-                      {selectedEnquiry.mobile}
-                    </span>
+                  <p className="font-semibold uppercase tracking-wider text-[#64748B]">Mobile</p>
+                  <div className="mt-1 flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                    <span>{selectedEnquiry.mobile}</span>
                     <button
                       type="button"
-                      onClick={() => copyMobile(selectedEnquiry)}
-                      title="Copy mobile number"
-                      aria-label="Copy mobile number"
-                      className="rounded-md p-1 text-[#64748B] hover:bg-white hover:text-[#2546F0]"
+                      onClick={() => copyMobile(selectedEnquiry.mobile, selectedEnquiry.id)}
+                      className="rounded p-0.5 text-[#64748B] hover:text-[#2546F0]"
+                      title="Copy mobile"
                     >
-                      {copiedPhoneId === selectedEnquiry.id ? (
+                      {copiedId === selectedEnquiry.id ? (
                         <Check className="h-3.5 w-3.5 text-emerald-600" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
@@ -1041,157 +1261,126 @@ export function EnquiriesManager({
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                    Email Address
-                  </p>
-                  <p className="mt-1 break-all text-sm font-medium text-[#0F172A]">
-                    {selectedEnquiry.email || (
-                      <span className="italic text-[#94A3B8]">Not provided</span>
-                    )}
+                  <p className="font-semibold uppercase tracking-wider text-[#64748B]">Email</p>
+                  <p className="mt-1 break-all font-medium text-[#0F172A]">
+                    {selectedEnquiry.email || "—"}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                    City
-                  </p>
-                  <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-[#0F172A]">
+                  <p className="font-semibold uppercase tracking-wider text-[#64748B]">City</p>
+                  <p className="mt-1 inline-flex items-center gap-1 font-medium text-[#0F172A]">
                     <MapPin className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
                     {selectedEnquiry.city}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <p className="font-semibold uppercase tracking-wider text-[#64748B]">
                     Source Page
                   </p>
-                  <p className="mt-1 flex items-center gap-1.5 truncate text-sm font-medium text-[#0F172A]">
-                    <Globe className="h-3.5 w-3.5 shrink-0 text-[#64748B]" aria-hidden="true" />
-                    <span className="truncate">{selectedEnquiry.sourcePage || "/"}</span>
+                  <p className="mt-1 truncate font-medium text-[#0F172A]">
+                    {selectedEnquiry.sourcePage || "/"}
                   </p>
                 </div>
 
-                <div className="sm:col-span-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+                <div className="col-span-2">
+                  <p className="font-semibold uppercase tracking-wider text-[#64748B]">
                     Interested Course
                   </p>
-                  <p className="mt-1 inline-block rounded-full bg-[#EFF6FF] px-3 py-1 text-xs font-semibold text-[#1D4ED8]">
+                  <p className="mt-1 font-semibold text-[#2546F0]">
                     {selectedEnquiry.courseName}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                    Submitted Date
-                  </p>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs font-medium tabular-nums text-[#334155]">
+                  <p className="font-semibold uppercase tracking-wider text-[#64748B]">Submitted</p>
+                  <p className="mt-1 inline-flex items-center gap-1 font-medium text-[#0F172A]">
                     <Calendar className="h-3.5 w-3.5 text-[#64748B]" aria-hidden="true" />
                     {new Date(selectedEnquiry.createdAt).toLocaleString("en-IN")}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                    Last Updated
-                  </p>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs font-medium tabular-nums text-[#334155]">
-                    <Clock className="h-3.5 w-3.5 text-[#64748B]" aria-hidden="true" />
+                  <p className="font-semibold uppercase tracking-wider text-[#64748B]">Updated</p>
+                  <p className="mt-1 font-medium text-[#0F172A]">
                     {new Date(selectedEnquiry.updatedAt).toLocaleString("en-IN")}
                   </p>
                 </div>
               </div>
 
-              <div>
-                <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-                  <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
-                  Visitor Message
+              {/* Student Message */}
+              <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                  <MessageSquareText className="h-3.5 w-3.5 text-[#2546F0]" aria-hidden="true" />
+                  Student Message
                 </p>
-                <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 text-sm leading-relaxed text-[#1E293B]">
-                  {selectedEnquiry.message ? (
-                    selectedEnquiry.message
-                  ) : (
-                    <span className="italic text-[#94A3B8]">
-                      No message was included with this enquiry.
-                    </span>
-                  )}
-                </div>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#334155]">
+                  {selectedEnquiry.message || "No additional message submitted."}
+                </p>
               </div>
 
+              {/* CRM Status & Staff Notes Form */}
               <form
-                onSubmit={handleSaveDrawerChanges}
-                className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4"
+                onSubmit={handleSaveDrawer}
+                className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFF] p-4"
               >
-                <h3 className="font-display text-sm font-bold text-[#0F172A]">
-                  Staff Follow-Up &amp; Status
-                </h3>
-
                 <div>
                   <label
-                    htmlFor="drawer-status-select"
-                    className="mb-1.5 block text-xs font-semibold text-[#334155]"
+                    htmlFor="drawer-status"
+                    className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#475569]"
                   >
                     Enquiry Status
                   </label>
                   <select
-                    id="drawer-status-select"
+                    id="drawer-status"
                     value={drawerStatus}
                     onChange={(e) => setDrawerStatus(e.target.value as EnquiryStatusType)}
-                    className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#0F172A] focus:border-[#2546F0] focus:outline-none"
+                    className="w-full rounded-xl border border-[#D8E0FB] bg-white px-3 py-2 text-sm font-semibold text-[#0F172A] focus:border-[#2546F0] focus:outline-none"
                   >
-                    {STATUS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
+                    <option value="NEW">NEW</option>
+                    <option value="CONTACTED">CONTACTED</option>
+                    <option value="ENROLLED">ENROLLED</option>
                   </select>
                 </div>
 
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between">
+                  <div className="mb-1 flex items-center justify-between">
                     <label
-                      htmlFor="drawer-notes-textarea"
-                      className="text-xs font-semibold text-[#334155]"
+                      htmlFor="drawer-notes"
+                      className="text-xs font-bold uppercase tracking-wider text-[#475569]"
                     >
                       Staff Follow-Up Notes
                     </label>
-                    <span className="text-[11px] tabular-nums text-[#64748B]">
+                    <span className="text-[11px] text-[#64748B]">
                       {drawerNotes.length}/1000
                     </span>
                   </div>
                   <textarea
-                    id="drawer-notes-textarea"
+                    id="drawer-notes"
                     rows={4}
                     maxLength={1000}
                     value={drawerNotes}
                     onChange={(e) => setDrawerNotes(e.target.value)}
-                    placeholder="Record call outcomes, preferred batch timing, fee discussion, or next follow-up date..."
-                    className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#2546F0] focus:outline-none"
+                    placeholder="Record call outcome, preferred batch timing, fee discussion, or next follow-up date..."
+                    className="w-full rounded-xl border border-[#D8E0FB] bg-white px-3 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#2546F0] focus:outline-none"
                   />
                 </div>
 
-                {drawerError && (
-                  <p role="alert" className="text-xs font-semibold text-rose-600">
-                    {drawerError}
-                  </p>
-                )}
-
                 <button
                   type="submit"
-                  disabled={savingDrawer}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2546F0] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1A35C9] disabled:opacity-60"
+                  disabled={savingId === selectedEnquiry.id}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2546F0] to-[#7c3aed] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
                 >
-                  {savingDrawer ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      Saving Changes...
-                    </>
-                  ) : (
-                    "Save Follow-Up Changes"
+                  {savingId === selectedEnquiry.id && (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   )}
+                  Save Follow-Up Changes
                 </button>
               </form>
             </div>
 
+            {/* Drawer Footer */}
             <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-4">
               <button
                 type="button"
@@ -1199,7 +1388,7 @@ export function EnquiriesManager({
                   setDeleteTarget(selectedEnquiry);
                   setDeleteError(null);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Delete Enquiry
@@ -1207,7 +1396,7 @@ export function EnquiriesManager({
               <button
                 type="button"
                 onClick={() => setSelectedEnquiryId(null)}
-                className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F1F4FB]"
+                className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-slate-50"
               >
                 Close
               </button>
@@ -1216,24 +1405,99 @@ export function EnquiriesManager({
         </div>
       )}
 
-      {/* DELETE CONFIRMATION MODAL */}
+      {/* QUICK STAFF NOTES MODAL */}
+      {notesTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Edit staff notes for ${notesTarget.name}`}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+          onMouseDown={(e) =>
+            e.target === e.currentTarget && savingId !== notesTarget.id && setNotesTarget(null)
+          }
+        >
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-[#EEF2F7] pb-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#0F172A]">
+                  Staff Follow-Up Notes
+                </h2>
+                <p className="mt-0.5 text-xs text-[#64748B]">
+                  {notesTarget.name} • {notesTarget.courseName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNotesTarget(null)}
+                aria-label="Close notes dialog"
+                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveNotesModal} className="mt-4 space-y-3">
+              <textarea
+                rows={4}
+                maxLength={1000}
+                autoFocus
+                value={notesModalDraft}
+                onChange={(e) => setNotesModalDraft(e.target.value)}
+                placeholder="Add follow-up remarks, callback schedule, or counsellor notes..."
+                className="w-full rounded-xl border border-[#D8E0FB] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#2546F0] focus:outline-none"
+              />
+              <div className="flex items-center justify-between text-[11px] text-[#64748B]">
+                <span>Leave blank and save to clear note.</span>
+                <span>{notesModalDraft.length}/1000</span>
+              </div>
+
+              {notesModalError && (
+                <p role="alert" className="text-xs font-semibold text-rose-600">
+                  {notesModalError}
+                </p>
+              )}
+
+              <div className="flex justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={savingId === notesTarget.id}
+                  onClick={() => setNotesTarget(null)}
+                  className="rounded-full border border-[#E2E8F0] px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingId === notesTarget.id}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#2546F0] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1A35C9] disabled:opacity-60"
+                >
+                  {savingId === notesTarget.id && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  )}
+                  Save Note
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE ENQUIRY CONFIRMATION MODAL */}
       {deleteTarget && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Confirm delete enquiry"
           className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !deleting) {
-              setDeleteTarget(null);
-            }
-          }}
+          onMouseDown={(e) =>
+            e.target === e.currentTarget && !isDeleting && setDeleteTarget(null)
+          }
         >
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="font-display text-lg font-bold text-[#0F172A]">
-                  Delete Enquiry?
+                  Delete Student Enquiry?
                 </h2>
                 <p className="mt-2 text-sm leading-relaxed text-[#475569]">
                   Are you sure you want to permanently delete the enquiry from{" "}
@@ -1245,10 +1509,10 @@ export function EnquiriesManager({
               </div>
               <button
                 type="button"
-                disabled={deleting}
+                disabled={isDeleting}
                 onClick={() => setDeleteTarget(null)}
                 aria-label="Close delete confirmation"
-                className="rounded-full p-1.5 text-[#64748B] hover:bg-[#F1F4FB]"
+                className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1263,24 +1527,24 @@ export function EnquiriesManager({
             <div className="mt-6 flex justify-end gap-2.5">
               <button
                 type="button"
-                disabled={deleting}
+                disabled={isDeleting}
                 onClick={() => setDeleteTarget(null)}
-                className="rounded-xl border border-[#E2E8F0] px-4 py-2 text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+                className="rounded-full border border-[#E2E8F0] px-4 py-2 text-xs font-semibold text-[#334155] hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="button"
-                disabled={deleting}
+                disabled={isDeleting}
                 onClick={handleConfirmDelete}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-5 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
               >
-                {deleting ? (
+                {isDeleting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : (
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                {deleting ? "Deleting..." : "Yes, Delete"}
+                {isDeleting ? "Deleting..." : "Yes, Delete"}
               </button>
             </div>
           </div>

@@ -5,23 +5,33 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
   BookOpen,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Edit3,
   ExternalLink,
   Eye,
   EyeOff,
+  FileCheck2,
+  FilePlus2,
   FileText,
   GraduationCap,
   ImageIcon,
+  Inbox,
   IndianRupee,
   Laptop,
+  LayoutDashboard,
   Loader2,
   LogOut,
+  Mail,
   MapPin,
+  MessageSquare,
   Monitor,
+  PenSquare,
   Plus,
   Search,
   Trash2,
@@ -32,11 +42,13 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { EnquiriesManager } from "@/components/EnquiriesManager";
+import { EnquiryActivityChart } from "@/components/EnquiryActivityChart";
 import {
   getPublicApiUrl,
   type CategoryRecord,
   type CourseRecord,
   type EnquiryRecord,
+  type EnquiryStatusType,
   type PostRecord,
 } from "@/lib/api-types";
 
@@ -50,18 +62,26 @@ interface AdminDashboardClientProps {
   initialPosts: PostRecord[];
 }
 
-type AdminTab = "enquiries" | "courses" | "posts";
+type AdminTab = "overview" | "enquiries" | "courses" | "posts";
 
 const NAV_ITEMS: {
   id: AdminTab;
   label: string;
+  title: string;
   hint: string;
   icon: typeof Users;
 }[] = [
-  { id: "enquiries", label: "Enquiries", hint: "Track and follow up on student leads", icon: Users },
-  { id: "courses", label: "Courses", hint: "Create, edit and publish courses", icon: BookOpen },
-  { id: "posts", label: "Blog Posts", hint: "Write and manage articles", icon: FileText },
+  { id: "overview", label: "Dashboard", title: "Dashboard Overview", hint: "Live overview of courses, blogs, and student leads", icon: LayoutDashboard },
+  { id: "enquiries", label: "Enquiries", title: "Enquiries", hint: "Track, filter, and follow up on student leads", icon: MessageSquare },
+  { id: "courses", label: "Courses", title: "Courses", hint: "Create, edit, and publish courses", icon: BookOpen },
+  { id: "posts", label: "Blog Posts", title: "Blog Posts", hint: "Write and manage articles", icon: FileText },
 ];
+
+const OVERVIEW_STATUS_BADGE: Record<EnquiryStatusType, string> = {
+  NEW: "border-sky-200 bg-sky-50 text-sky-800",
+  CONTACTED: "border-amber-200 bg-amber-50 text-amber-800",
+  ENROLLED: "border-emerald-200 bg-emerald-50 text-emerald-800",
+};
 
 function slugify(value: string): string {
   return value
@@ -81,11 +101,13 @@ export function AdminDashboardClient({
   initialPosts,
 }: AdminDashboardClientProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<AdminTab>("enquiries");
+  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [enquiries, setEnquiries] = useState<EnquiryRecord[]>(initialEnquiries);
   const [courses, setCourses] = useState<CourseRecord[]>(initialCourses);
   const [posts, setPosts] = useState<PostRecord[]>(initialPosts);
   const [toast, setToast] = useState<string | null>(null);
+  const [enquiryInitialFilter, setEnquiryInitialFilter] = useState<"ALL" | EnquiryStatusType>("ALL");
 
   // Courses filters & editor modal
   const [courseQuery, setCourseQuery] = useState("");
@@ -156,6 +178,20 @@ export function AdminDashboardClient({
       return c.title.toLowerCase().includes(q) || c.categoryName.toLowerCase().includes(q);
     });
   }, [courses, courseCatFilter, courseQuery]);
+
+  async function handleSignOut() {
+    await fetch(`${getPublicApiUrl()}/api/auth/logout`, {
+      method: "POST",
+      credentials: "include",
+    }).catch(() => null);
+    router.push("/admin/login");
+    router.refresh();
+  }
+
+  function openEnquiriesTab(filter: "ALL" | EnquiryStatusType = "ALL") {
+    setEnquiryInitialFilter(filter);
+    setActiveTab("enquiries");
+  }
 
   async function toggleCoursePublish(course: CourseRecord) {
     const res = await fetch(`${getPublicApiUrl()}/api/admin/courses/${course.id}`, {
@@ -516,98 +552,210 @@ export function AdminDashboardClient({
     setPreviewTarget({ kind: "post", post: draftPost, isUnsavedDraft: true });
   }
 
+  const newEnquiriesCount = enquiries.filter((e) => e.status === "NEW").length;
+  const enrolledEnquiriesCount = enquiries.filter((e) => e.status === "ENROLLED").length;
+  const publishedPostsCount = posts.filter((p) => p.isPublished).length;
+  const draftPostsCount = posts.length - publishedPostsCount;
+  const activeNavMeta = NAV_ITEMS.find((n) => n.id === activeTab) ?? NAV_ITEMS[0];
+
   return (
     <div className="min-h-screen bg-[#F1F4FB]">
       {/* Sidebar (desktop) */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col overflow-hidden bg-[#0b0b1a] text-white lg:flex">
-        <div aria-hidden="true" className="pointer-events-none absolute -left-16 bottom-10 h-56 w-56 rounded-full bg-[#ff2d75]/20 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-16 top-24 h-56 w-56 rounded-full bg-[#22d3ee]/15 blur-3xl" />
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 hidden flex-col overflow-hidden bg-[#0b0b1a] text-white transition-[width] duration-200 lg:flex ${
+          sidebarCollapsed ? "w-20" : "w-64"
+        }`}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-16 bottom-10 h-56 w-56 rounded-full bg-[#ff2d75]/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 top-24 h-56 w-56 rounded-full bg-[#22d3ee]/15 blur-3xl"
+        />
 
-        <div className="relative flex h-16 items-center border-b border-white/10 px-6">
-          <span className="rounded-xl bg-white px-3 py-1.5">
-            <BrandLogo href="/admin" />
-          </span>
+        <div
+          className={`relative flex h-16 items-center border-b border-white/10 ${
+            sidebarCollapsed ? "justify-center px-2" : "justify-between px-4"
+          }`}
+        >
+          {!sidebarCollapsed && (
+            <span className="rounded-xl bg-white px-2.5 py-1.5 shadow-sm">
+              <BrandLogo href="/admin" />
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((prev) => !prev)}
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-white/65 transition hover:bg-white/10 hover:text-white"
+          >
+            {sidebarCollapsed ? (
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
         </div>
 
-        <nav className="relative flex-1 space-y-1 px-3 py-6" aria-label="Admin sections">
-          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/40">
-            Manage
-          </p>
+        <nav className="relative flex-1 space-y-1 px-3 py-5" aria-label="Admin sections">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-            const count = id === "enquiries" ? enquiries.length : id === "courses" ? courses.length : posts.length;
             const active = activeTab === id;
+            const badgeCount =
+              id === "enquiries"
+                ? newEnquiriesCount
+                : id === "courses"
+                  ? courses.length
+                  : posts.length;
+            const showNewBadge = id === "enquiries" && newEnquiriesCount > 0;
             return (
               <button
                 key={id}
                 type="button"
-                onClick={() => setActiveTab(id)}
+                title={sidebarCollapsed ? label : undefined}
+                onClick={() => (id === "enquiries" ? openEnquiriesTab("ALL") : setActiveTab(id))}
                 aria-current={active ? "page" : undefined}
-                className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
+                className={`group flex w-full items-center rounded-xl py-2.5 text-sm font-semibold transition ${
+                  sidebarCollapsed ? "justify-center px-2" : "gap-3 px-3.5"
+                } ${
                   active
                     ? "bg-gradient-to-r from-[#2546F0] to-[#7c3aed] text-white shadow-lg shadow-[#2546F0]/30"
-                    : "text-white/65 hover:bg-white/8 hover:text-white"
+                    : "text-white/70 hover:bg-white/8 hover:text-white"
                 }`}
               >
-                <Icon className="h-4.5 w-4.5" aria-hidden="true" />
-                <span className="flex-1 text-left">{label}</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                    active ? "bg-white/20 text-white" : "bg-white/10 text-white/70"
-                  }`}
-                >
-                  {count}
-                </span>
+                <Icon className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+                {!sidebarCollapsed && (
+                  <>
+                    <span className="flex-1 text-left">{label}</span>
+                    {showNewBadge ? (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                          active ? "bg-white/25 text-white" : "bg-[#2546F0] text-white"
+                        }`}
+                      >
+                        {badgeCount}
+                      </span>
+                    ) : id !== "overview" ? (
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          active ? "bg-white/20 text-white" : "bg-white/10 text-white/60"
+                        }`}
+                      >
+                        {badgeCount}
+                      </span>
+                    ) : null}
+                  </>
+                )}
               </button>
             );
           })}
+
+          <div className="my-3 border-t border-white/10 pt-3">
+            {!sidebarCollapsed && (
+              <p className="px-3.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/40">
+                Quick Create
+              </p>
+            )}
+            <button
+              type="button"
+              title={sidebarCollapsed ? "Add Course" : undefined}
+              onClick={() => {
+                setActiveTab("courses");
+                openNewCourseModal();
+              }}
+              className={`flex w-full items-center rounded-xl py-2.5 text-sm font-semibold text-white/70 transition hover:bg-white/8 hover:text-white ${
+                sidebarCollapsed ? "justify-center px-2" : "gap-3 px-3.5"
+              }`}
+            >
+              <FilePlus2 className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+              {!sidebarCollapsed && <span className="flex-1 text-left">Add Course</span>}
+            </button>
+            <button
+              type="button"
+              title={sidebarCollapsed ? "Add Blog" : undefined}
+              onClick={() => {
+                setActiveTab("posts");
+                openNewPostModal();
+              }}
+              className={`flex w-full items-center rounded-xl py-2.5 text-sm font-semibold text-white/70 transition hover:bg-white/8 hover:text-white ${
+                sidebarCollapsed ? "justify-center px-2" : "gap-3 px-3.5"
+              }`}
+            >
+              <PenSquare className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+              {!sidebarCollapsed && <span className="flex-1 text-left">Add Blog</span>}
+            </button>
+          </div>
         </nav>
 
-        <div className="relative border-t border-white/10 p-4">
-          <div className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ff2d75] via-[#8b5cf6] to-[#2546F0] text-sm font-bold">
-              {adminName.trim().charAt(0).toUpperCase()}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{adminName}</p>
-              <p className="truncate text-[11px] text-white/55">{adminEmail}</p>
-            </div>
-          </div>
+        <div className="relative space-y-1 border-t border-white/10 p-3">
+          <Link
+            href="/"
+            target="_blank"
+            title={sidebarCollapsed ? "View Website" : undefined}
+            className={`flex w-full items-center rounded-xl py-2.5 text-sm font-semibold text-white/70 transition hover:bg-white/8 hover:text-white ${
+              sidebarCollapsed ? "justify-center px-2" : "gap-3 px-3.5"
+            }`}
+          >
+            <ExternalLink className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+            {!sidebarCollapsed && <span>View Website</span>}
+          </Link>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            title={sidebarCollapsed ? "Logout" : undefined}
+            className={`flex w-full items-center rounded-xl py-2.5 text-sm font-semibold text-rose-400 transition hover:bg-rose-500/10 hover:text-rose-300 ${
+              sidebarCollapsed ? "justify-center px-2" : "gap-3 px-3.5"
+            }`}
+          >
+            <LogOut className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+            {!sidebarCollapsed && <span>Logout</span>}
+          </button>
         </div>
       </aside>
 
-      <div className="lg:pl-64">
+      <div className={`transition-[padding] duration-200 ${sidebarCollapsed ? "lg:pl-20" : "lg:pl-64"}`}>
         {/* Topbar */}
-        <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/85 backdrop-blur">
+        <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/90 backdrop-blur">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <div className="lg:hidden">
                 <BrandLogo href="/admin" />
               </div>
               <div className="hidden min-w-0 lg:block">
-                <h1 className="font-display text-lg font-bold text-[#0F172A]">
-                  {NAV_ITEMS.find((n) => n.id === activeTab)?.label}
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2546F0]">
+                  Viralstan Academy Admin
+                </p>
+                <h1 className="font-display text-lg font-bold leading-tight text-[#0F172A]">
+                  {activeNavMeta.title}
                 </h1>
-                <p className="text-xs text-[#64748B]">{NAV_ITEMS.find((n) => n.id === activeTab)?.hint}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-2.5">
-              {(() => {
-                const newCount = enquiries.filter((e) => e.status === "NEW").length;
-                if (newCount === 0) return null;
-                return (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("enquiries")}
-                    className="hidden items-center gap-2 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3.5 py-1.5 text-xs font-semibold text-[#2546F0] transition hover:bg-[#DBEAFE]/70 sm:inline-flex"
-                  >
-                    <span className="h-2 w-2 rounded-full bg-[#2546F0]" aria-hidden="true" />
-                    {newCount} New {newCount === 1 ? "Enquiry" : "Enquiries"}
-                  </button>
-                );
-              })()}
+              <button
+                type="button"
+                onClick={() => openEnquiriesTab(newEnquiriesCount > 0 ? "NEW" : "ALL")}
+                className={`hidden items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition sm:inline-flex ${
+                  newEnquiriesCount > 0
+                    ? "border-[#D8E0FB] bg-[#F4F6FF] text-[#2546F0] hover:border-[#2546F0]"
+                    : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#2546F0]"
+                }`}
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    newEnquiriesCount > 0 ? "bg-[#2546F0]" : "bg-emerald-500"
+                  }`}
+                  aria-hidden="true"
+                />
+                {newEnquiriesCount > 0
+                  ? `${newEnquiriesCount} New ${newEnquiriesCount === 1 ? "Enquiry" : "Enquiries"}`
+                  : "All Enquiries Reviewed"}
+              </button>
+
               <span
-                className={`hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold sm:inline-flex ${
+                className={`hidden items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold xl:inline-flex ${
                   databaseConnected
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                     : "border-amber-200 bg-amber-50 text-amber-700"
@@ -619,29 +767,39 @@ export function AdminDashboardClient({
                 />
                 {databaseConnected ? "MySQL Connected" : "Local Dev Store"}
               </span>
-              <Link
-                href="/"
-                target="_blank"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#D8E0FB] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#2546F0] hover:text-[#2546F0]"
-              >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                View Site
-              </Link>
-              <button
-                type="button"
-                onClick={async () => {
-                  await fetch(`${getPublicApiUrl()}/api/auth/logout`, {
-                    method: "POST",
-                    credentials: "include",
-                  }).catch(() => null);
-                  router.push("/admin/login");
-                  router.refresh();
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#1E293B]"
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                Sign Out
-              </button>
+
+              <div className="hidden items-center gap-2.5 rounded-full border border-[#E2E8F0] bg-white py-1 pl-1.5 pr-3.5 shadow-2xs sm:flex">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ff2d75] via-[#8b5cf6] to-[#2546F0] text-xs font-bold text-white">
+                  {adminName.trim().charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0 leading-tight">
+                  <p className="max-w-[9rem] truncate text-xs font-bold text-[#0F172A]">
+                    {adminName}
+                  </p>
+                  <p className="max-w-[11rem] truncate text-[11px] text-[#64748B]">
+                    {adminEmail}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 lg:hidden">
+                <Link
+                  href="/"
+                  target="_blank"
+                  aria-label="View Website"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#0F172A]"
+                >
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  aria-label="Sign Out"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0F172A] text-white"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -651,13 +809,24 @@ export function AdminDashboardClient({
               <button
                 key={id}
                 type="button"
-                onClick={() => setActiveTab(id)}
+                onClick={() => (id === "enquiries" ? openEnquiriesTab("ALL") : setActiveTab(id))}
                 className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold ${
-                  activeTab === id ? "bg-[#2546F0] text-white" : "bg-[#F1F4FB] text-[#334155]"
+                  activeTab === id
+                    ? "bg-gradient-to-r from-[#2546F0] to-[#7c3aed] text-white"
+                    : "bg-[#F1F4FB] text-[#334155]"
                 }`}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 {label}
+                {id === "enquiries" && newEnquiriesCount > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
+                      activeTab === id ? "bg-white/20 text-white" : "bg-[#2546F0] text-white"
+                    }`}
+                  >
+                    {newEnquiriesCount}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -672,13 +841,249 @@ export function AdminDashboardClient({
           </div>
         )}
 
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+
+        {/* OVERVIEW DASHBOARD TAB */}
+        {activeTab === "overview" && (
+          <div className="space-y-6">
+            {/* Quick Actions Card */}
+            <section className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-6 lg:flex-row lg:items-center">
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#0F172A]">Quick Actions</h2>
+                <p className="mt-0.5 text-sm text-[#64748B]">
+                  Jump straight into managing courses, publishing articles, or handling student enquiries.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("courses");
+                    openNewCourseModal();
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2546F0] to-[#7c3aed] px-4 py-2.5 text-xs font-semibold text-white shadow-md shadow-[#2546F0]/25 transition hover:opacity-95"
+                >
+                  <FilePlus2 className="h-4 w-4" aria-hidden="true" />
+                  Add Course
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("posts");
+                    openNewPostModal();
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#2546F0] hover:text-[#2546F0]"
+                >
+                  <PenSquare className="h-4 w-4 text-[#7c3aed]" aria-hidden="true" />
+                  Add Blog
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openEnquiriesTab("ALL")}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#2546F0] hover:text-[#2546F0]"
+                >
+                  <Inbox className="h-4 w-4 text-[#2546F0]" aria-hidden="true" />
+                  Enquiries
+                  {newEnquiriesCount > 0 && (
+                    <span className="rounded-full bg-[#E9EEFF] px-1.5 py-0.5 text-[10px] font-bold text-[#2546F0]">
+                      {newEnquiriesCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("courses")}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#2546F0] hover:text-[#2546F0]"
+                >
+                  <BookOpen className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+                  Manage Courses
+                </button>
+              </div>
+            </section>
+
+            {/* 6 KPI Stat Cards (3x2 Grid) */}
+            <section
+              aria-label="Dashboard statistics"
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {[
+                {
+                  label: "Total Courses",
+                  value: courses.length,
+                  icon: BookOpen,
+                  tone: "bg-[#E9EEFF] text-[#2546F0]",
+                  onClick: () => setActiveTab("courses"),
+                },
+                {
+                  label: "Published Blogs",
+                  value: publishedPostsCount,
+                  icon: FileCheck2,
+                  tone: "bg-emerald-50 text-emerald-600",
+                  onClick: () => setActiveTab("posts"),
+                },
+                {
+                  label: "Draft Blogs",
+                  value: draftPostsCount,
+                  icon: Edit3,
+                  tone: "bg-amber-50 text-amber-600",
+                  onClick: () => setActiveTab("posts"),
+                },
+                {
+                  label: "Total Enquiries",
+                  value: enquiries.length,
+                  icon: Inbox,
+                  tone: "bg-slate-100 text-[#0F172A]",
+                  onClick: () => openEnquiriesTab("ALL"),
+                },
+                {
+                  label: "New Enquiries",
+                  value: newEnquiriesCount,
+                  icon: Mail,
+                  tone: "bg-sky-50 text-sky-600",
+                  onClick: () => openEnquiriesTab("NEW"),
+                },
+                {
+                  label: "Enrolled Leads",
+                  value: enrolledEnquiriesCount,
+                  icon: CheckCircle2,
+                  tone: "bg-emerald-50 text-emerald-600",
+                  onClick: () => openEnquiriesTab("ENROLLED"),
+                },
+              ].map((stat) => (
+                <button
+                  key={stat.label}
+                  type="button"
+                  onClick={stat.onClick}
+                  className="flex items-center justify-between gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:border-[#2546F0]/35 hover:shadow-md"
+                >
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+                      {stat.label}
+                    </p>
+                    <p className="mt-2 font-display text-3xl font-bold leading-none text-[#0F172A]">
+                      {stat.value}
+                    </p>
+                  </div>
+                  <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${stat.tone}`}>
+                    <stat.icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                </button>
+              ))}
+            </section>
+
+            {/* Enquiry Activity Chart (Last 14 Days) */}
+            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] sm:p-6">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-lg font-bold text-[#0F172A]">
+                    Enquiry Activity (Last 14 Days)
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#64748B]">
+                    {databaseConnected
+                      ? "Daily course enquiry submissions persisted to MySQL."
+                      : "Daily course enquiry submissions stored in local dev store."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openEnquiriesTab("ALL")}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2546F0] hover:underline"
+                >
+                  View All
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+              <EnquiryActivityChart enquiries={enquiries} />
+            </section>
+
+            {/* Recent Enquiries Preview */}
+            <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <div className="flex items-center justify-between border-b border-[#EEF2F7] px-5 py-4 sm:px-6">
+                <div>
+                  <h2 className="font-display text-base font-bold text-[#0F172A]">
+                    Recent Enquiries
+                  </h2>
+                  <p className="text-xs text-[#64748B]">
+                    Latest student leads received from the website
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openEnquiriesTab("ALL")}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#2546F0] hover:underline"
+                >
+                  Open Enquiries CRM
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+
+              {enquiries.length === 0 ? (
+                <div className="px-6 py-10 text-center text-sm text-[#64748B]">
+                  No student enquiries yet. New submissions will appear here.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-[#EEF2F7] bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                      <tr>
+                        <th className="px-5 py-3">Student</th>
+                        <th className="px-4 py-3">Mobile</th>
+                        <th className="px-4 py-3">Course</th>
+                        <th className="px-4 py-3">City</th>
+                        <th className="px-4 py-3">Submitted</th>
+                        <th className="px-5 py-3 text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EEF2F7]">
+                      {enquiries.slice(0, 5).map((enq) => (
+                        <tr
+                          key={enq.id}
+                          onClick={() => openEnquiriesTab("ALL")}
+                          className="cursor-pointer transition hover:bg-[#F8FAFF]"
+                        >
+                          <td className="px-5 py-3">
+                            <p className="font-semibold text-[#0F172A]">{enq.name}</p>
+                            <p className="text-[11px] text-[#64748B]">{enq.email || "No email"}</p>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 font-medium text-[#0F172A]">
+                            {enq.mobile}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="inline-block max-w-[14rem] truncate rounded-full bg-[#E9EEFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#2546F0]">
+                              {enq.courseName}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-[#475569]">{enq.city}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-[#64748B]">
+                            {new Date(enq.createdAt).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                            })}
+                          </td>
+                          <td className="whitespace-nowrap px-5 py-3 text-right">
+                            <span
+                              className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${OVERVIEW_STATUS_BADGE[enq.status]}`}
+                            >
+                              {enq.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+        )}
 
         {/* ENQUIRIES TAB */}
         {activeTab === "enquiries" && (
           <EnquiriesManager
             enquiries={enquiries}
-            databaseConnected={databaseConnected}
+            courses={courses}
+            statusFilter={enquiryInitialFilter}
+            onStatusFilterChange={setEnquiryInitialFilter}
             onEnquiriesChange={setEnquiries}
             onNotify={notify}
           />
